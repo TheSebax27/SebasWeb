@@ -6,6 +6,8 @@ import { useAuth } from '../context/AuthContext';
 import { Modulo, ModuloFoto, Submodulo } from '../types';
 import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, Icon, LazyImage, inputCls, textareaCls } from '../components/UI';
 
+const FOTOS_POR_PAG = 12;
+
 export function ModuloDetalle() {
   const { id } = useParams<{ id: string }>();
   const { perfil, puedeEditar } = useAuth();
@@ -13,6 +15,8 @@ export function ModuloDetalle() {
   const navigate = useNavigate();
   const [modulo, setModulo] = useState<Modulo | null>(null);
   const [fotos, setFotos] = useState<ModuloFoto[]>([]);
+  const [totalFotos, setTotalFotos] = useState(0);
+  const [paginaFotos, setPaginaFotos] = useState(0);
   const [submodulos, setSubmodulos] = useState<Submodulo[]>([]);
   const [conteosFotos, setConteosFotos] = useState<Record<string, number>>({});
 
@@ -48,20 +52,35 @@ export function ModuloDetalle() {
   const [guardandoSub, setGuardandoSub] = useState(false);
   const [confirmSub, setConfirmSub] = useState<Submodulo | null>(null);
 
-  async function cargarDatos() {
-    const [{ data: moduloData }, { data: fotosData }, { data: subsData }] = await Promise.all([
+  async function cargarFotos(pag = paginaFotos) {
+    const desde = pag * FOTOS_POR_PAG;
+    const hasta  = desde + FOTOS_POR_PAG - 1;
+    const { data, count } = await supabase
+      .from('modulo_fotos')
+      .select('*', { count: 'exact' })
+      .eq('modulo_id', id)
+      .order('orden')
+      .range(desde, hasta);
+    setFotos((data as ModuloFoto[]) ?? []);
+    setTotalFotos(count ?? 0);
+  }
+
+  async function cargarDatos(pag = paginaFotos) {
+    const [{ data: moduloData }, { data: subsData }] = await Promise.all([
       supabase.from('modulos').select('*').eq('id', id).single(),
-      supabase.from('modulo_fotos').select('*').eq('modulo_id', id).order('orden'),
       supabase.from('submodulos').select('*, submodulo_fotos(count)').eq('modulo_id', id).order('creado_en'),
     ]);
     setModulo(moduloData as Modulo);
-    setFotos((fotosData as ModuloFoto[]) ?? []);
     const subsTyped = (subsData as (Submodulo & { submodulo_fotos: { count: number }[] })[]) ?? [];
     setSubmodulos(subsTyped as Submodulo[]);
     setConteosFotos(Object.fromEntries(subsTyped.map(s => [s.id, s.submodulo_fotos?.[0]?.count ?? 0])));
+    await cargarFotos(pag);
   }
 
-  useEffect(() => { if (id) cargarDatos(); }, [id]);
+  useEffect(() => { if (id) cargarDatos(0); }, [id]);
+  useEffect(() => { if (id && modulo) cargarFotos(paginaFotos); }, [paginaFotos]);
+
+  const totalPaginasFotos = Math.ceil(totalFotos / FOTOS_POR_PAG);
 
   /* ── Subir foto ── */
   async function subirFoto() {
@@ -83,7 +102,15 @@ export function ModuloDetalle() {
       if (!resp.ok) { const c = await resp.json().catch(() => null); setUploadError(c?.error ?? 'Error al subir'); return; }
       setDescripcion(''); setArchivoSeleccionado(null);
       if (inputRef.current) inputRef.current.value = '';
-      await cargarDatos();
+      // Ir a la última página para ver la foto recién subida
+      const nuevoTotal = totalFotos + 1;
+      const ultimaPag = Math.ceil(nuevoTotal / FOTOS_POR_PAG) - 1;
+      if (ultimaPag !== paginaFotos) {
+        setPaginaFotos(ultimaPag); // el useEffect recargará
+      } else {
+        await cargarFotos(paginaFotos);
+      }
+      setTotalFotos(nuevoTotal);
     } catch { setUploadError('Error de conexión'); }
     finally { setSubiendo(false); }
   }
@@ -116,7 +143,7 @@ export function ModuloDetalle() {
   async function guardarDescFoto(fotoId: string) {
     await supabase.from('modulo_fotos').update({ descripcion: fotoDescEdit.trim() || null }).eq('id', fotoId);
     setEditandoFoto(null);
-    cargarDatos();
+    cargarFotos();
   }
 
   /* ── Fotos: eliminar (Drive + BD) ── */
@@ -131,7 +158,13 @@ export function ModuloDetalle() {
       });
     }
     setConfirmFoto(null);
-    cargarDatos();
+    // Si era la única foto de esta página, retroceder
+    if (fotos.length === 1 && paginaFotos > 0) {
+      setPaginaFotos(p => p - 1);
+    } else {
+      cargarFotos();
+    }
+    setTotalFotos(t => t - 1);
   }
 
   /* ── Crear sub-tablero ── */
@@ -242,9 +275,19 @@ export function ModuloDetalle() {
       )}
 
       {/* Fotos del módulo */}
-      {fotos.length > 0 && (
+      {(fotos.length > 0 || totalFotos > 0) && (
         <div className="mb-10">
-          <p className="text-[10px] font-semibold tracking-widest uppercase text-gray-500 mb-3">Fotos</p>
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-[10px] font-semibold tracking-widest uppercase text-gray-500">
+              Fotos {totalFotos > 0 && <span className="text-gray-700 font-normal normal-case tracking-normal">({totalFotos})</span>}
+            </p>
+            {totalPaginasFotos > 1 && (
+              <span className="text-[10px] text-gray-600">
+                {paginaFotos * FOTOS_POR_PAG + 1}–{Math.min((paginaFotos + 1) * FOTOS_POR_PAG, totalFotos)} de {totalFotos}
+              </span>
+            )}
+          </div>
+
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
             {fotos.map(f => (
               <div key={f.id} className="bg-gray-900/70 backdrop-blur-sm border border-gray-800 rounded-xl overflow-hidden group relative">
@@ -291,6 +334,39 @@ export function ModuloDetalle() {
               </div>
             ))}
           </div>
+
+          {/* Paginación fotos */}
+          {totalPaginasFotos > 1 && (
+            <div className="flex items-center justify-center gap-2 mt-6">
+              <button
+                onClick={() => setPaginaFotos(p => p - 1)}
+                disabled={paginaFotos === 0}
+                className="w-8 h-8 rounded-lg border border-gray-800 flex items-center justify-center text-gray-400 hover:text-gray-200 hover:border-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                ‹
+              </button>
+              <div className="flex gap-1">
+                {Array.from({ length: totalPaginasFotos }).map((_, i) => (
+                  <button
+                    key={i}
+                    onClick={() => setPaginaFotos(i)}
+                    className={`w-7 h-7 rounded-lg text-xs font-medium transition-colors cursor-pointer ${
+                      i === paginaFotos ? 'bg-gray-800 text-gray-100' : 'text-gray-600 hover:text-gray-300'
+                    }`}
+                  >
+                    {i + 1}
+                  </button>
+                ))}
+              </div>
+              <button
+                onClick={() => setPaginaFotos(p => p + 1)}
+                disabled={paginaFotos >= totalPaginasFotos - 1}
+                className="w-8 h-8 rounded-lg border border-gray-800 flex items-center justify-center text-gray-400 hover:text-gray-200 hover:border-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer"
+              >
+                ›
+              </button>
+            </div>
+          )}
         </div>
       )}
 
