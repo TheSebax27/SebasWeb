@@ -463,7 +463,7 @@ export function Finanzas() {
 
   /* ── Render ── */
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 w-full">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
       <PageHeader
         num="02 / FINANZAS" title="Finanzas" sub="Resumen mensual de ingresos y gastos"
         actions={

@@ -227,8 +227,8 @@ export function ModuloDetalle() {
   if (!modulo) return <div className="max-w-5xl mx-auto px-6 py-8"><p className="text-sm text-gray-600">Cargando...</p></div>;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 w-full">
-      <Link to="/" className="inline-flex items-center gap-1.5 text-xs text-gray-600 hover:text-gray-400 transition-colors mb-5">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
+      <Link to="/tableros" className="inline-flex items-center gap-1.5 text-xs text-gray-600 hover:text-gray-400 transition-colors mb-5">
         ← Tableros
       </Link>
 
@@ -431,7 +431,7 @@ export function ModuloDetalle() {
                     </div>
                   </div>
                 ) : (
-                  <div onClick={() => navigate(`/modulos/${id}/submodulos/${sub.id}`)} className="p-4 cursor-pointer hover:bg-gray-800/30 transition-colors">
+                  <div onClick={() => navigate(`/tableros/${id}/submodulos/${sub.id}`)} className="p-4 cursor-pointer hover:bg-gray-800/30 transition-colors">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex items-center gap-2.5 min-w-0">
                         <span className="text-emerald-500/70 shrink-0">

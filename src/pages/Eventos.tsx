@@ -335,7 +335,7 @@ export function Eventos() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 w-full">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
       <PageHeader
         num="07 / EVENTOS"
         title="Eventos"
@@ -416,7 +416,11 @@ export function Eventos() {
           </div>
 
           {cargC ? (
-            <p className="text-sm text-gray-600">Cargando...</p>
+            <div className="flex flex-col gap-3 animate-pulse">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="bg-gray-900/60 border border-gray-800 rounded-xl h-20" />
+              ))}
+            </div>
           ) : conciertosFiltrados.length === 0 ? (
             <EmptyState message="No hay conciertos registrados." />
           ) : (
@@ -500,7 +504,11 @@ export function Eventos() {
           </div>
 
           {cargP ? (
-            <p className="text-sm text-gray-600">Cargando...</p>
+            <div className="flex flex-col gap-3 animate-pulse">
+              {Array.from({ length: 3 }).map((_, i) => (
+                <div key={i} className="bg-gray-900/60 border border-gray-800 rounded-xl h-20" />
+              ))}
+            </div>
           ) : partidosFiltrados.length === 0 ? (
             <EmptyState message="No hay partidos registrados." />
           ) : (

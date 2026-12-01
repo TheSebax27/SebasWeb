@@ -84,7 +84,7 @@ export function Metas() {
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 w-full">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
       <PageHeader num="03 / METAS" title="Metas" sub="Objetivos y seguimiento de avance"
         actions={canEdit && <Btn variant="primary" size="sm" onClick={()=>{setMostrar(f=>!f);setErrorForm(null);}}>{mostrarForm?'Cancelar':'+ Nueva meta'}</Btn>}
       />
@@ -126,10 +126,16 @@ export function Metas() {
         ))}
       </div>
 
-      {cargando && <p className="text-sm text-gray-600">Cargando...</p>}
+      {cargando && (
+        <div className="flex flex-col gap-3 animate-pulse">
+          {Array.from({ length: 4 }).map((_, i) => (
+            <div key={i} className="bg-gray-900/60 border border-gray-800 rounded-xl p-5 h-24" />
+          ))}
+        </div>
+      )}
       {!cargando && filtradas.length===0 && <EmptyState message={`No hay metas ${filtro==='todas'?'':filtro} todavía.`} />}
 
-      <div className="flex flex-col gap-3">
+      <div className={`flex flex-col gap-3 ${cargando ? 'hidden' : ''}`}>
         {filtradas.map(meta=>(
           <div key={meta.id} className={`bg-gray-900/70 backdrop-blur-sm border rounded-xl p-5 transition-colors ${meta.completada?'border-gray-800 opacity-70':'border-gray-800 hover:border-gray-700'}`}>
             <div className="flex justify-between items-start gap-3">

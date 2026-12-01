@@ -16,11 +16,11 @@ export function CrearModulo() {
     const { data, error } = await supabase.functions.invoke('crear-modulo', { body: { nombre, descripcion } });
     setEnviando(false);
     if (error) { setError('No se pudo crear el tablero'); return; }
-    navigate(`/modulos/${data.id}`);
+    navigate(`/tableros/${data.id}`);
   }
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 w-full">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
       <PageHeader num="01 / TABLEROS" title="Nuevo tablero" />
       <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-800 rounded-xl p-6 max-w-md flex flex-col gap-5">
         <form onSubmit={manejarSubmit} className="flex flex-col gap-5">

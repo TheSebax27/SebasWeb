@@ -84,14 +84,14 @@ export function Modulos() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 w-full">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
       <PageHeader
         num="01 / TABLEROS"
         title="Tableros"
         sub="Galerías de contenido organizado"
         actions={
           canEdit && (
-            <Btn variant="primary" size="sm" onClick={() => navigate('/modulos/nuevo')}>+ Nuevo tablero</Btn>
+            <Btn variant="primary" size="sm" onClick={() => navigate('/tableros/nuevo')}>+ Nuevo tablero</Btn>
           )
         }
       />
@@ -110,7 +110,7 @@ export function Modulos() {
             {modulos.map(m => (
               <div
                 key={m.id}
-                onClick={() => editando !== m.id && navigate(`/modulos/${m.id}`)}
+                onClick={() => editando !== m.id && navigate(`/tableros/${m.id}`)}
                 className={`group bg-gray-900/70 backdrop-blur-sm border border-gray-800 rounded-xl p-5 transition-all duration-200 ${editando === m.id ? '' : 'hover:border-gray-700 hover:bg-gray-900/80 cursor-pointer'}`}
               >
                 {editando === m.id ? (

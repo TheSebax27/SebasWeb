@@ -145,7 +145,7 @@ export function SubmoduloDetalle() {
   async function eliminarSubmodulo() {
     if (!subId) return;
     await supabase.from('submodulos').delete().eq('id', subId);
-    navigate(`/modulos/${id}`);
+    navigate(`/tableros/${id}`);
   }
 
   /* ── Fotos: editar descripción ── */
@@ -175,12 +175,12 @@ export function SubmoduloDetalle() {
   if (!submodulo) return <div className="max-w-5xl mx-auto px-6 py-8"><p className="text-sm text-gray-600">Cargando...</p></div>;
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 w-full">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
       {/* Breadcrumb */}
       <div className="flex items-center gap-2 text-xs text-gray-600 mb-5">
-        <Link to="/" className="hover:text-gray-400 transition-colors">Tableros</Link>
+        <Link to="/tableros" className="hover:text-gray-400 transition-colors">Tableros</Link>
         <span className="text-gray-700">›</span>
-        <Link to={`/modulos/${id}`} className="hover:text-gray-400 transition-colors">{modulo?.nombre ?? '...'}</Link>
+        <Link to={`/tableros/${id}`} className="hover:text-gray-400 transition-colors">{modulo?.nombre ?? '...'}</Link>
         <span className="text-gray-700">›</span>
         <span className="text-gray-400">{submodulo.nombre}</span>
       </div>

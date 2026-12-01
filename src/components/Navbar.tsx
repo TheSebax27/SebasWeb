@@ -12,8 +12,7 @@ interface LinkDef {
 }
 
 const LINKS: LinkDef[] = [
-  { to: '/dashboard',       label: 'Dashboard' },
-  { to: '/',                label: 'Tableros',        seccion: 'galeria' },
+  { to: '/tableros',        label: 'Tableros',        seccion: 'galeria' },
   { to: '/finanzas',        label: 'Finanzas',        seccion: 'finanzas' },
   { to: '/metas',           label: 'Metas',           seccion: 'metas' },
   { to: '/gym',             label: 'Gym',             seccion: 'gym' },
@@ -45,10 +44,10 @@ export default function Navbar() {
   return (
     <nav className="sticky top-0 z-50 glass-strong border-b border-gray-800/80">
       <div className="max-w-6xl mx-auto flex items-center gap-1 h-16 px-4 sm:px-6">
-        <div className="flex items-center gap-2.5 mr-6 shrink-0">
+        <NavLink to="/" className="flex items-center gap-2.5 mr-6 shrink-0">
           <SparkleSeal size="sm" />
           <Wordmark size="sm" />
-        </div>
+        </NavLink>
 
         <div className="hidden sm:block w-px h-6 bg-gray-800 mr-2 shrink-0" />
 

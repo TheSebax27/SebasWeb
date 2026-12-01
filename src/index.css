@@ -128,6 +128,10 @@
 .drift-slow { animation: drift 22s ease-in-out infinite; }
 .drift-slower { animation: drift 30s ease-in-out infinite reverse; }
 
+/* -- Page fade-in ------------------------------------------------ */
+@keyframes page-fade { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+.page-fade { animation: page-fade 180ms ease both; }
+
 /* -- Dialog animations (Radix UI) -------------------------------- */
 @keyframes dialog-overlay-in  { from { opacity: 0; }       to { opacity: 1; } }
 @keyframes dialog-overlay-out { from { opacity: 1; }       to { opacity: 0; } }

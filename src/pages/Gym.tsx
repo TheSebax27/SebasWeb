@@ -191,10 +191,8 @@ export function Gym() {
     );
   }
 
-  if (cargando) return <div className="max-w-4xl mx-auto px-6 py-8"><p className="text-sm text-gray-600">Cargando...</p></div>;
-
   return (
-    <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 w-full">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
       <PageHeader num="04 / GYM" title="Gym" sub="Rutinas de entrenamiento"
         actions={canEdit && <Btn variant="primary" size="sm" onClick={() => setShowFR(f => !f)}>{showFR ? 'Cancelar' : '+ Nueva rutina'}</Btn>}
       />
@@ -212,9 +210,16 @@ export function Gym() {
         </div>
       )}
 
-      {rutinas.length === 0 && !showFR && <EmptyState message="No hay rutinas. ¡Crea una para empezar!" />}
+      {cargando && (
+        <div className="flex flex-col gap-3 animate-pulse">
+          {Array.from({ length: 3 }).map((_, i) => (
+            <div key={i} className="bg-gray-900/60 border border-gray-800 rounded-xl p-5 h-20" />
+          ))}
+        </div>
+      )}
+      {!cargando && rutinas.length === 0 && !showFR && <EmptyState message="No hay rutinas. ¡Crea una para empezar!" />}
 
-      <div className="flex flex-col gap-3">
+      <div className={`flex flex-col gap-3 ${cargando ? 'hidden' : ''}`}>
         {rutinas.map(r => {
           const sel = r.id === rutinaSelId;
           return (

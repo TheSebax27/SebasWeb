@@ -328,7 +328,7 @@ export function Entretenimiento() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
       <PageHeader
         num="06 / ENTRETENIMIENTO"
         title="Entretenimiento Favorito"
@@ -424,7 +424,11 @@ export function Entretenimiento() {
 
       {/* Contenido */}
       {cargando ? (
-        <p className="text-sm text-gray-600">Cargando...</p>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 animate-pulse">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="bg-gray-900/60 border border-gray-800 rounded-xl h-32" />
+          ))}
+        </div>
       ) : filtrados.length === 0 ? (
         <EmptyState message="No hay elementos con estos filtros." />
       ) : (

@@ -29,28 +29,29 @@ function fmt(n: number) {
 
 /* ── Tarjeta de sección ─────────────────────────────────── */
 function SectionCard({
-  to, emoji, title, accent, rows, visible = true,
+  to, emoji, title, accent, borderColor, rows, visible = true,
 }: {
   to: string;
   emoji: string;
   title: string;
   accent: string;
+  borderColor: string;
   rows: { label: string; value: string | number }[];
   visible?: boolean;
 }) {
   if (!visible) return null;
   return (
-    <Link to={to} className="group block bg-gray-900/60 border border-gray-800/70 hover:border-gray-700 rounded-2xl p-5 transition-all duration-200 hover:bg-gray-900/80">
+    <Link to={to} className={`group block bg-gray-900/60 border border-gray-800/70 hover:border-gray-700 rounded-2xl p-5 transition-all duration-200 hover:bg-gray-900/80 border-l-2 ${borderColor}`}>
       <div className="flex items-center gap-3 mb-4">
         <span className="text-2xl leading-none">{emoji}</span>
         <span className={`text-[10px] font-semibold tracking-[0.2em] uppercase ${accent}`}>{title}</span>
         <Icon.ArrowRight className={`w-3.5 h-3.5 ml-auto ${accent} opacity-0 group-hover:opacity-100 transition-opacity`} />
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className={`grid gap-2 ${rows.length >= 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
         {rows.map(r => (
           <div key={r.label}>
-            <div className="font-serif text-xl text-gray-50 leading-none tabular-nums">{r.value}</div>
-            <div className="text-[9px] font-semibold tracking-wider uppercase text-gray-600 mt-1 leading-tight">{r.label}</div>
+            <div className="font-serif text-2xl text-gray-50 leading-none tabular-nums">{r.value}</div>
+            <div className="text-[10px] font-semibold tracking-wider uppercase text-gray-600 mt-1.5 leading-tight">{r.label}</div>
           </div>
         ))}
       </div>
@@ -143,10 +144,14 @@ export function Dashboard() {
     setCargando(false);
   }
 
-  const mes = new Date().toLocaleDateString('es', { month: 'long', year: 'numeric' });
+  const ahora2 = new Date();
+  const hora = ahora2.getHours();
+  const saludo = hora < 12 ? 'Buenos días' : hora < 19 ? 'Buenas tardes' : 'Buenas noches';
+  const nombre = (perfil?.nombre ?? perfil?.email ?? '').split(' ')[0];
+  const mes = ahora2.toLocaleDateString('es', { month: 'long', year: 'numeric' });
 
   return (
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
 
       {/* Header */}
       <div className="mb-8 pb-6 border-b border-gray-800/70">
@@ -156,8 +161,8 @@ export function Dashboard() {
               <Icon.Sparkle className="w-3 h-3 text-emerald-500" />
               <p className="text-[10px] font-semibold tracking-[0.22em] uppercase text-emerald-500/80">RESUMEN</p>
             </div>
-            <h1 className="font-serif text-3xl sm:text-4xl text-gray-50 tracking-tight leading-none">Dashboard</h1>
-            <p className="mt-2.5 text-sm text-gray-500">{perfil?.nombre ?? perfil?.email} · {mes}</p>
+            <h1 className="font-serif text-3xl sm:text-4xl text-gray-50 tracking-tight leading-none">{saludo}, {nombre}</h1>
+            <p className="mt-2.5 text-sm text-gray-500 capitalize">{mes}</p>
           </div>
           {stats && verFinanzas && (
             <div className="flex flex-col items-end gap-1">
@@ -178,10 +183,11 @@ export function Dashboard() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
           <SectionCard
-            to="/"
+            to="/tableros"
             emoji="🗂️"
             title="Tableros"
             accent="text-gray-400"
+            borderColor="border-l-gray-600"
             visible={verGaleria}
             rows={[
               { label: 'Módulos',  value: stats.modulos },
@@ -194,6 +200,7 @@ export function Dashboard() {
             emoji="💰"
             title="Finanzas"
             accent="text-emerald-400"
+            borderColor="border-l-emerald-700"
             visible={verFinanzas}
             rows={[
               { label: 'Ingresos', value: fmt(stats.ingresosMes) },
@@ -207,6 +214,7 @@ export function Dashboard() {
             emoji="🎯"
             title="Metas"
             accent="text-amber-400"
+            borderColor="border-l-amber-700"
             visible={verMetas}
             rows={[
               { label: 'Activas',     value: stats.metasActivas },
@@ -220,6 +228,7 @@ export function Dashboard() {
             emoji="🏋️"
             title="Gym"
             accent="text-orange-400"
+            borderColor="border-l-orange-700"
             visible={verGym}
             rows={[
               { label: 'Rutinas', value: stats.rutinas },
@@ -231,6 +240,7 @@ export function Dashboard() {
             emoji="📝"
             title="Notas"
             accent="text-sky-400"
+            borderColor="border-l-sky-700"
             visible={verNotas}
             rows={[
               { label: 'Notas', value: stats.notas },
@@ -242,6 +252,7 @@ export function Dashboard() {
             emoji="🎬"
             title="Entretenimiento"
             accent="text-violet-400"
+            borderColor="border-l-violet-700"
             visible={verEntretenimiento}
             rows={[
               { label: 'Películas', value: stats.peliculas },
@@ -253,26 +264,15 @@ export function Dashboard() {
           <SectionCard
             to="/eventos"
             emoji="🎵"
-            title="Conciertos"
+            title="Eventos"
             accent="text-pink-400"
+            borderColor="border-l-pink-700"
             visible={verEventos}
             rows={[
-              { label: 'Fui',      value: stats.conciertosFui },
-              { label: 'Quiero ir',value: stats.conciertosPend },
-              { label: 'Total',    value: stats.conciertosFui + stats.conciertosPend },
-            ]}
-          />
-
-          <SectionCard
-            to="/eventos"
-            emoji="⚽"
-            title="Partidos"
-            accent="text-emerald-400"
-            visible={verEventos}
-            rows={[
-              { label: 'Fui',      value: stats.partidosFui },
-              { label: 'Quiero ir',value: stats.partidosPend },
-              { label: 'Total',    value: stats.partidosFui + stats.partidosPend },
+              { label: 'Conciertos fui',   value: stats.conciertosFui },
+              { label: 'Conciertos pend.', value: stats.conciertosPend },
+              { label: 'Partidos fui',     value: stats.partidosFui },
+              { label: 'Partidos pend.',   value: stats.partidosPend },
             ]}
           />
 

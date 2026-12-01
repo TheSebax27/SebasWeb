@@ -18,6 +18,8 @@ const COLORES = [
 interface NE { id: string|null; titulo: string; contenido: string; color: string; }
 const N0: NE = { id: null, titulo: '', contenido: '', color: '#FEF9C3' };
 
+const NOTAS_POR_PAG = 12;
+
 export function Notas() {
   const { puedeEditar } = useAuth();
   const canEdit = puedeEditar('notas');
@@ -25,6 +27,7 @@ export function Notas() {
   const [cargando, setCargando]   = useState(true);
   const [editando, setEditando]   = useState<NE|null>(null);
   const [guardando, setGuardando] = useState(false);
+  const [pagina, setPagina]       = useState(0);
   const tituloRef = useRef<HTMLInputElement>(null);
 
   async function cargar() {
@@ -48,7 +51,7 @@ export function Notas() {
       const { data, error } = await supabase.from('notas').insert({
         titulo:editando.titulo.trim()||'Sin título', contenido:editando.contenido.trim()||null, color:editando.color,
       }).select().single();
-      if(!error&&data) setNotas(p=>[data as Nota,...p]);
+      if(!error&&data) { setNotas(p=>[data as Nota,...p]); setPagina(0); }
     }
     setGuardando(false); setEditando(null);
   }
@@ -61,7 +64,7 @@ export function Notas() {
   }
 
   return (
-    <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 w-full">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
       <PageHeader num="05 / NOTAS" title="Notas" sub="Apuntes rápidos y pensamientos"
         actions={canEdit && <Btn variant="primary" size="sm" onClick={()=>setEditando({...N0})}>+ Nueva nota</Btn>}
       />
@@ -108,22 +111,60 @@ export function Notas() {
         </div>
       )}
 
-      {cargando && <p className="text-sm text-gray-600">Cargando...</p>}
+      {cargando && (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 animate-pulse">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="bg-gray-900/60 border border-gray-800 rounded-xl min-h-[120px]" />
+          ))}
+        </div>
+      )}
       {!cargando && notas.length===0 && <EmptyState message="No hay notas todavía. ¡Crea una!" />}
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-        {notas.map(nota=>(
-          <div key={nota.id} onClick={()=>{ if(canEdit) setEditando({id:nota.id,titulo:nota.titulo,contenido:nota.contenido??'',color:nota.color}); }}
-            className={`rounded-xl p-4 min-h-[120px] flex flex-col gap-2 transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 ${canEdit?'cursor-pointer':''}`}
-            style={{ background:nota.color, border:'1px solid rgba(0,0,0,0.07)' }}>
-            {nota.titulo && <div className="text-sm font-semibold text-gray-900 leading-snug">{nota.titulo}</div>}
-            {nota.contenido && <div className="text-xs text-gray-700 leading-relaxed line-clamp-6">{nota.contenido}</div>}
-            <div className="mt-auto text-[10px] text-gray-500">
-              {new Date(nota.actualizado_en).toLocaleDateString('es',{day:'numeric',month:'short'})}
+      {!cargando && notas.length > 0 && (() => {
+        const totalPags = Math.ceil(notas.length / NOTAS_POR_PAG);
+        const pag = Math.min(pagina, totalPags - 1);
+        const pagNotas = notas.slice(pag * NOTAS_POR_PAG, (pag + 1) * NOTAS_POR_PAG);
+        return (
+          <>
+            {totalPags > 1 && (
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-[10px] text-gray-600">
+                  {pag * NOTAS_POR_PAG + 1}–{Math.min((pag + 1) * NOTAS_POR_PAG, notas.length)} de {notas.length}
+                </span>
+              </div>
+            )}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {pagNotas.map(nota=>(
+                <div key={nota.id} onClick={()=>{ if(canEdit) setEditando({id:nota.id,titulo:nota.titulo,contenido:nota.contenido??'',color:nota.color}); }}
+                  className={`rounded-xl p-4 min-h-[120px] flex flex-col gap-2 transition-all duration-200 hover:shadow-lg hover:-translate-y-0.5 ${canEdit?'cursor-pointer':''}`}
+                  style={{ background:nota.color, border:'1px solid rgba(0,0,0,0.07)' }}>
+                  {nota.titulo && <div className="text-sm font-semibold text-gray-900 leading-snug">{nota.titulo}</div>}
+                  {nota.contenido && <div className="text-xs text-gray-700 leading-relaxed line-clamp-6">{nota.contenido}</div>}
+                  <div className="mt-auto text-[10px] text-gray-500">
+                    {new Date(nota.actualizado_en).toLocaleDateString('es',{day:'numeric',month:'short'})}
+                  </div>
+                </div>
+              ))}
             </div>
-          </div>
-        ))}
-      </div>
+            {totalPags > 1 && (
+              <div className="flex items-center justify-center gap-2 mt-6">
+                <button onClick={() => setPagina(p => Math.max(0, p - 1))} disabled={pag === 0}
+                  className="w-8 h-8 rounded-lg border border-gray-800 flex items-center justify-center text-gray-400 hover:text-gray-200 hover:border-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer">‹</button>
+                <div className="flex gap-1">
+                  {Array.from({ length: totalPags }).map((_, i) => (
+                    <button key={i} onClick={() => setPagina(i)}
+                      className={`w-7 h-7 rounded-lg text-xs font-medium transition-colors cursor-pointer ${i === pag ? 'bg-gray-800 text-gray-100' : 'text-gray-600 hover:text-gray-300'}`}>
+                      {i + 1}
+                    </button>
+                  ))}
+                </div>
+                <button onClick={() => setPagina(p => Math.min(totalPags - 1, p + 1))} disabled={pag >= totalPags - 1}
+                  className="w-8 h-8 rounded-lg border border-gray-800 flex items-center justify-center text-gray-400 hover:text-gray-200 hover:border-gray-700 disabled:opacity-30 disabled:cursor-not-allowed transition-colors cursor-pointer">›</button>
+              </div>
+            )}
+          </>
+        );
+      })()}
     </div>
   );
 }

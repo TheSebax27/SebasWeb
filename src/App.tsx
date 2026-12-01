@@ -75,11 +75,14 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
 
+            {/* Dashboard — home */}
+            <Route path="/" element={<AuthRoute><Dashboard /></AuthRoute>} />
+
             {/* Galería/Módulos */}
-            <Route path="/" element={<SeccionRoute seccion="galeria"><Modulos /></SeccionRoute>} />
-            <Route path="/modulos/nuevo" element={<AdminRoute><CrearModulo /></AdminRoute>} />
-            <Route path="/modulos/:id" element={<SeccionRoute seccion="galeria"><ModuloDetalle /></SeccionRoute>} />
-            <Route path="/modulos/:id/submodulos/:subId" element={<SeccionRoute seccion="galeria"><SubmoduloDetalle /></SeccionRoute>} />
+            <Route path="/tableros" element={<SeccionRoute seccion="galeria"><Modulos /></SeccionRoute>} />
+            <Route path="/tableros/nuevo" element={<AdminRoute><CrearModulo /></AdminRoute>} />
+            <Route path="/tableros/:id" element={<SeccionRoute seccion="galeria"><ModuloDetalle /></SeccionRoute>} />
+            <Route path="/tableros/:id/submodulos/:subId" element={<SeccionRoute seccion="galeria"><SubmoduloDetalle /></SeccionRoute>} />
 
             {/* Secciones */}
             <Route path="/finanzas"        element={<SeccionRoute seccion="finanzas"><Finanzas /></SeccionRoute>} />
@@ -88,9 +91,6 @@ export default function App() {
             <Route path="/notas"           element={<SeccionRoute seccion="notas"><Notas /></SeccionRoute>} />
             <Route path="/entretenimiento" element={<SeccionRoute seccion="entretenimiento"><Entretenimiento /></SeccionRoute>} />
             <Route path="/eventos"         element={<SeccionRoute seccion="eventos"><Eventos /></SeccionRoute>} />
-
-            {/* Dashboard */}
-            <Route path="/dashboard" element={<AuthRoute><Dashboard /></AuthRoute>} />
 
             {/* Solo admin */}
             <Route path="/usuarios" element={<AdminRoute><Usuarios /></AdminRoute>} />

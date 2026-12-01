@@ -114,7 +114,7 @@ export function Usuarios() {
   const algunaEditable  = SECCIONES.some(s => permEdit.pestanas[s.key] && permEdit.edicion[s.key]);
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 w-full">
+    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
       <PageHeader num="07 / USUARIOS" title="Usuarios" sub="Gestión de accesos y permisos"
         actions={
           <Btn variant="primary" size="sm" onClick={() => setMostrarForm(f => !f)}>
