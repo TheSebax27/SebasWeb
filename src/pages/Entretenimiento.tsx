@@ -229,9 +229,12 @@ export function Entretenimiento() {
   const [subiendoPortadaId, setSubiendoPortadaId] = useState<string | null>(null);
 
   async function cargar() {
-    const { data } = await supabase.from('entretenimiento').select('*').order('creado_en', { ascending: false });
-    setItems((data as EntretenimientoItem[]) ?? []);
-    setCargando(false);
+    try {
+      const { data } = await supabase.from('entretenimiento').select('*').order('creado_en', { ascending: false });
+      setItems((data as EntretenimientoItem[]) ?? []);
+    } finally {
+      setCargando(false);
+    }
   }
   useEffect(() => { cargar(); }, []);
 

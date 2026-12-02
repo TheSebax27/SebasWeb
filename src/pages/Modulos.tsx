@@ -28,23 +28,24 @@ export function Modulos() {
 
   async function cargar(pag = pagina) {
     setCargando(true);
-    const desde = pag * POR_PAGINA;
-    const hasta  = desde + POR_PAGINA - 1;
-
-    const { data, count } = await supabase
-      .from('modulos')
-      .select('*, submodulos(count)', { count: 'exact' })
-      .order('creado_en', { ascending: false })
-      .range(desde, hasta);
-
-    const todos = (data as (Modulo & { submodulos: { count: number }[] })[]) ?? [];
-    setModulos(todos.filter(m => puedeVerModulo(m.id)) as Modulo[]);
-    setConteos(prev => ({
-      ...prev,
-      ...Object.fromEntries(todos.map(m => [m.id, m.submodulos?.[0]?.count ?? 0])),
-    }));
-    setTotal(count ?? 0);
-    setCargando(false);
+    try {
+      const desde = pag * POR_PAGINA;
+      const hasta  = desde + POR_PAGINA - 1;
+      const { data, count } = await supabase
+        .from('modulos')
+        .select('*, submodulos(count)', { count: 'exact' })
+        .order('creado_en', { ascending: false })
+        .range(desde, hasta);
+      const todos = (data as (Modulo & { submodulos: { count: number }[] })[]) ?? [];
+      setModulos(todos.filter(m => puedeVerModulo(m.id)) as Modulo[]);
+      setConteos(prev => ({
+        ...prev,
+        ...Object.fromEntries(todos.map(m => [m.id, m.submodulos?.[0]?.count ?? 0])),
+      }));
+      setTotal(count ?? 0);
+    } finally {
+      setCargando(false);
+    }
   }
 
   useEffect(() => { cargar(pagina); }, [pagina]);

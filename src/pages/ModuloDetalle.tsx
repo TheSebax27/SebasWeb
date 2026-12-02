@@ -72,17 +72,20 @@ export function ModuloDetalle() {
   /* ── Carga de fotos paginada ── */
   async function cargarFotos(pag: number) {
     setCargandoFotos(true);
-    const desde = pag * FOTOS_POR_PAG;
-    const hasta  = desde + FOTOS_POR_PAG - 1;
-    const { data, count } = await supabase
-      .from('modulo_fotos')
-      .select('*', { count: 'exact' })
-      .eq('modulo_id', id!)
-      .order('orden')
-      .range(desde, hasta);
-    setFotos((data as ModuloFoto[]) ?? []);
-    setTotalFotos(count ?? 0);
-    setCargandoFotos(false);
+    try {
+      const desde = pag * FOTOS_POR_PAG;
+      const hasta  = desde + FOTOS_POR_PAG - 1;
+      const { data, count } = await supabase
+        .from('modulo_fotos')
+        .select('*', { count: 'exact' })
+        .eq('modulo_id', id!)
+        .order('orden')
+        .range(desde, hasta);
+      setFotos((data as ModuloFoto[]) ?? []);
+      setTotalFotos(count ?? 0);
+    } finally {
+      setCargandoFotos(false);
+    }
   }
 
   useEffect(() => {

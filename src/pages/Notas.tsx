@@ -31,8 +31,12 @@ export function Notas() {
   const tituloRef = useRef<HTMLInputElement>(null);
 
   async function cargar() {
-    const { data } = await supabase.from('notas').select('*').order('actualizado_en',{ascending:false});
-    setNotas((data as Nota[])??[]); setCargando(false);
+    try {
+      const { data } = await supabase.from('notas').select('*').order('actualizado_en',{ascending:false});
+      setNotas((data as Nota[]) ?? []);
+    } finally {
+      setCargando(false);
+    }
   }
   useEffect(() => { cargar(); }, []);
   useEffect(() => { if(editando) tituloRef.current?.focus(); }, [editando?.id]);

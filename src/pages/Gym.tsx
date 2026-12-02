@@ -53,8 +53,12 @@ export function Gym() {
   const [editData, setEditData] = useState(FE);
 
   async function cargarRutinas() {
-    const { data } = await supabase.from('rutinas').select('*').order('creado_en');
-    setRutinas((data as Rutina[]) ?? []); setCargando(false);
+    try {
+      const { data } = await supabase.from('rutinas').select('*').order('creado_en');
+      setRutinas((data as Rutina[]) ?? []);
+    } finally {
+      setCargando(false);
+    }
   }
   async function cargarDias(rutId: string) {
     const { data } = await supabase.from('dias_rutina').select('*').eq('rutina_id', rutId).order('orden');

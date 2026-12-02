@@ -198,12 +198,20 @@ export function Eventos() {
   const [subiendoFP,     setSubiendoFP]     = useState<string | null>(null);
 
   async function cargarConciertos() {
-    const { data } = await supabase.from('conciertos').select('*').order('fecha', { ascending: false, nullsFirst: false });
-    setConciertos((data as Concierto[]) ?? []); setCargC(false);
+    try {
+      const { data } = await supabase.from('conciertos').select('*').order('fecha', { ascending: false, nullsFirst: false });
+      setConciertos((data as Concierto[]) ?? []);
+    } finally {
+      setCargC(false);
+    }
   }
   async function cargarPartidos() {
-    const { data } = await supabase.from('partidos').select('*').order('fecha', { ascending: false, nullsFirst: false });
-    setPartidos((data as Partido[]) ?? []); setCargP(false);
+    try {
+      const { data } = await supabase.from('partidos').select('*').order('fecha', { ascending: false, nullsFirst: false });
+      setPartidos((data as Partido[]) ?? []);
+    } finally {
+      setCargP(false);
+    }
   }
 
   useEffect(() => { cargarConciertos(); cargarPartidos(); }, []);

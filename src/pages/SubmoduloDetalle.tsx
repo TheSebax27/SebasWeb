@@ -48,24 +48,27 @@ export function SubmoduloDetalle() {
   /* ── Carga de fotos paginada (con búsqueda opcional) ── */
   async function cargarFotos(pag: number, q = busqueda) {
     setCargandoFotos(true);
-    const desde = pag * FOTOS_POR_PAG;
-    const hasta  = desde + FOTOS_POR_PAG - 1;
+    try {
+      const desde = pag * FOTOS_POR_PAG;
+      const hasta  = desde + FOTOS_POR_PAG - 1;
 
-    let query = supabase
-      .from('submodulo_fotos')
-      .select('*', { count: 'exact' })
-      .eq('submodulo_id', subId!)
-      .order('orden')
-      .range(desde, hasta);
+      let query = supabase
+        .from('submodulo_fotos')
+        .select('*', { count: 'exact' })
+        .eq('submodulo_id', subId!)
+        .order('orden')
+        .range(desde, hasta);
 
-    if (q.trim()) {
-      query = query.ilike('descripcion', `%${q.trim()}%`);
+      if (q.trim()) {
+        query = query.ilike('descripcion', `%${q.trim()}%`);
+      }
+
+      const { data, count } = await query;
+      setFotos((data as SubmoduloFoto[]) ?? []);
+      setTotalFotos(count ?? 0);
+    } finally {
+      setCargandoFotos(false);
     }
-
-    const { data, count } = await query;
-    setFotos((data as SubmoduloFoto[]) ?? []);
-    setTotalFotos(count ?? 0);
-    setCargandoFotos(false);
   }
 
   async function cargarMeta() {

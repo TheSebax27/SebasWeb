@@ -36,8 +36,12 @@ export function Metas() {
   const [progreso, setProgreso]   = useState<Record<string,string>>({});
 
   async function cargar() {
-    const { data } = await supabase.from('metas').select('*').order('creado_en',{ascending:false});
-    setMetas((data as Meta[]) ?? []); setCargando(false);
+    try {
+      const { data } = await supabase.from('metas').select('*').order('creado_en',{ascending:false});
+      setMetas((data as Meta[]) ?? []);
+    } finally {
+      setCargando(false);
+    }
   }
   useEffect(() => { cargar(); }, []);
 

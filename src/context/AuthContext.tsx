@@ -23,11 +23,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [verificado, setVerificado] = useState(false);
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data }) => {
-      setSession(data.session ?? null);
-      setVerificado(true);
-      if (!data.session) setCargando(false);
-    });
+    async function init() {
+      try {
+        const { data } = await supabase.auth.getSession();
+        setSession(data.session ?? null);
+      } catch {
+        // fallo de red: sin sesión
+      } finally {
+        setVerificado(true);
+      }
+    }
+    init();
     const { data: listener } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
     return () => listener.subscription.unsubscribe();
   }, []);
@@ -36,11 +42,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!verificado) return;
     if (!session) { setPerfil(null); setCargando(false); return; }
     setCargando(true);
-    supabase.from('perfiles').select('*').eq('id', session.user.id).single()
-      .then(({ data, error }) => {
+    async function fetchPerfil() {
+      try {
+        const { data, error } = await supabase.from('perfiles').select('*').eq('id', session!.user.id).single();
         if (!error) setPerfil(data as Perfil);
+      } finally {
         setCargando(false);
-      });
+      }
+    }
+    fetchPerfil();
   }, [session, verificado]);
 
   function resolverPermisos(): PermisosUsuario {

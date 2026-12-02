@@ -88,60 +88,63 @@ export function Dashboard() {
   useEffect(() => { cargar(); }, []);
 
   async function cargar() {
-    const ahora     = new Date();
-    const mesInicio = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-01`;
+    try {
+      const ahora     = new Date();
+      const mesInicio = `${ahora.getFullYear()}-${String(ahora.getMonth() + 1).padStart(2, '0')}-01`;
 
-    const [
-      { count: cModulos },
-      { count: cFotos },
-      { count: cSubFotos },
-      { data: txsMes },
-      { data: metasData },
-      { count: cNotas },
-      { data: entertData },
-      { data: conciertosData },
-      { data: partidosData },
-      { count: cRutinas },
-    ] = await Promise.all([
-      supabase.from('modulos').select('*', { count: 'exact', head: true }),
-      supabase.from('modulo_fotos').select('*', { count: 'exact', head: true }),
-      supabase.from('submodulo_fotos').select('*', { count: 'exact', head: true }),
-      supabase.from('transacciones').select('tipo, monto').gte('fecha', mesInicio),
-      supabase.from('metas').select('completada'),
-      supabase.from('notas').select('*', { count: 'exact', head: true }),
-      supabase.from('entretenimiento').select('tipo, estado'),
-      supabase.from('conciertos').select('estado'),
-      supabase.from('partidos').select('estado'),
-      supabase.from('rutinas').select('*', { count: 'exact', head: true }),
-    ]);
+      const [
+        { count: cModulos },
+        { count: cFotos },
+        { count: cSubFotos },
+        { data: txsMes },
+        { data: metasData },
+        { count: cNotas },
+        { data: entertData },
+        { data: conciertosData },
+        { data: partidosData },
+        { count: cRutinas },
+      ] = await Promise.all([
+        supabase.from('modulos').select('*', { count: 'exact', head: true }),
+        supabase.from('modulo_fotos').select('*', { count: 'exact', head: true }),
+        supabase.from('submodulo_fotos').select('*', { count: 'exact', head: true }),
+        supabase.from('transacciones').select('tipo, monto').gte('fecha', mesInicio),
+        supabase.from('metas').select('completada'),
+        supabase.from('notas').select('*', { count: 'exact', head: true }),
+        supabase.from('entretenimiento').select('tipo, estado'),
+        supabase.from('conciertos').select('estado'),
+        supabase.from('partidos').select('estado'),
+        supabase.from('rutinas').select('*', { count: 'exact', head: true }),
+      ]);
 
-    const txs = (txsMes ?? []) as { tipo: string; monto: number }[];
-    const ingresosMes = txs.filter(t => t.tipo === 'ingreso').reduce((s, t) => s + t.monto, 0);
-    const gastosMes   = txs.filter(t => t.tipo === 'gasto').reduce((s, t) => s + t.monto, 0);
+      const txs = (txsMes ?? []) as { tipo: string; monto: number }[];
+      const ingresosMes = txs.filter(t => t.tipo === 'ingreso').reduce((s, t) => s + t.monto, 0);
+      const gastosMes   = txs.filter(t => t.tipo === 'gasto').reduce((s, t) => s + t.monto, 0);
 
-    const metas = (metasData ?? []) as { completada: boolean }[];
-    const entret = (entertData ?? []) as { tipo: string; estado: string }[];
-    const conciertos = (conciertosData ?? []) as { estado: string }[];
-    const partidos   = (partidosData   ?? []) as { estado: string }[];
+      const metas = (metasData ?? []) as { completada: boolean }[];
+      const entret = (entertData ?? []) as { tipo: string; estado: string }[];
+      const conciertos = (conciertosData ?? []) as { estado: string }[];
+      const partidos   = (partidosData   ?? []) as { estado: string }[];
 
-    setStats({
-      modulos:          cModulos ?? 0,
-      fotos:            (cFotos ?? 0) + (cSubFotos ?? 0),
-      ingresosMes,
-      gastosMes,
-      metasActivas:     metas.filter(m => !m.completada).length,
-      metasCompletadas: metas.filter(m =>  m.completada).length,
-      peliculas:        entret.filter(e => e.tipo === 'pelicula').length,
-      series:           entret.filter(e => e.tipo === 'serie').length,
-      juegos:           entret.filter(e => e.tipo === 'juego').length,
-      conciertosFui:    conciertos.filter(c => c.estado === 'fui').length,
-      conciertosPend:   conciertos.filter(c => c.estado === 'quiero_ir').length,
-      partidosFui:      partidos.filter(p => p.estado === 'fui').length,
-      partidosPend:     partidos.filter(p => p.estado === 'quiero_ir').length,
-      notas:            cNotas ?? 0,
-      rutinas:          cRutinas ?? 0,
-    });
-    setCargando(false);
+      setStats({
+        modulos:          cModulos ?? 0,
+        fotos:            (cFotos ?? 0) + (cSubFotos ?? 0),
+        ingresosMes,
+        gastosMes,
+        metasActivas:     metas.filter(m => !m.completada).length,
+        metasCompletadas: metas.filter(m =>  m.completada).length,
+        peliculas:        entret.filter(e => e.tipo === 'pelicula').length,
+        series:           entret.filter(e => e.tipo === 'serie').length,
+        juegos:           entret.filter(e => e.tipo === 'juego').length,
+        conciertosFui:    conciertos.filter(c => c.estado === 'fui').length,
+        conciertosPend:   conciertos.filter(c => c.estado === 'quiero_ir').length,
+        partidosFui:      partidos.filter(p => p.estado === 'fui').length,
+        partidosPend:     partidos.filter(p => p.estado === 'quiero_ir').length,
+        notas:            cNotas ?? 0,
+        rutinas:          cRutinas ?? 0,
+      });
+    } finally {
+      setCargando(false);
+    }
   }
 
   const ahora2 = new Date();

@@ -69,6 +69,7 @@ export function Finanzas() {
   const [guardandoDev, setGuardandoDev] = useState(false);
   const [errDev,       setErrDev]       = useState<string|null>(null);
   const [confirmPr,    setConfirmPr]    = useState<Prestamo|null>(null);
+  const [selPr,        setSelPr]        = useState<Set<string>>(new Set());
 
   /* Créditos */
   const [creditos,     setCreditos]     = useState<Credito[]>([]);
@@ -99,19 +100,31 @@ export function Finanzas() {
       .order('fecha',{ascending:false}).order('creado_en',{ascending:false});
     if (!general) q = q.gte('fecha', primerDia(anio,mes)).lte('fecha', ultimoDia(anio,mes));
     else q = q.limit(300);
-    const { data } = await q;
-    setTxs((data as Transaccion[]) ?? []); setCargTx(false);
+    try {
+      const { data } = await q;
+      setTxs((data as Transaccion[]) ?? []);
+    } finally {
+      setCargTx(false);
+    }
   }
   async function cargarPrestamos() {
     setCargPr(true);
-    const { data } = await supabase.from('prestamos').select('*').order('fecha',{ascending:false});
-    setPrestamos((data as Prestamo[]) ?? []); setCargPr(false);
+    try {
+      const { data } = await supabase.from('prestamos').select('*').order('fecha',{ascending:false});
+      setPrestamos((data as Prestamo[]) ?? []);
+    } finally {
+      setCargPr(false);
+    }
   }
 
   async function cargarCreditos() {
     setCargCr(true);
-    const { data } = await supabase.from('creditos').select('*').order('creado_en', { ascending: false });
-    setCreditos((data as Credito[]) ?? []); setCargCr(false);
+    try {
+      const { data } = await supabase.from('creditos').select('*').order('creado_en', { ascending: false });
+      setCreditos((data as Credito[]) ?? []);
+    } finally {
+      setCargCr(false);
+    }
   }
 
   useEffect(() => { cargarCats(); cargarPrestamos(); cargarCreditos(); }, []);
@@ -354,15 +367,30 @@ export function Finanzas() {
     return <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">Pendiente</span>;
   }
 
+  function toggleSel(id: string) {
+    setSelPr(prev => {
+      const next = new Set(prev);
+      next.has(id) ? next.delete(id) : next.add(id);
+      return next;
+    });
+  }
+
   function FilaPrestamo({ p, color }: { p: Prestamo; color: 'emerald'|'rose' }) {
+    const seleccionado = selPr.has(p.id);
     const pendiente = +p.monto - +p.monto_devuelto;
     const pct = Math.round((+p.monto_devuelto / +p.monto) * 100);
     const estaDevolviendo = devolviendo === p.id;
 
     return (
-      <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-800 rounded-xl overflow-hidden">
+      <div className={`bg-gray-900/70 backdrop-blur-sm border rounded-xl overflow-hidden transition-colors ${seleccionado ? (color==='emerald'?'border-emerald-700':'border-rose-700') : 'border-gray-800'}`}>
         {/* Cabecera */}
         <div className="px-4 py-3 flex items-start gap-3">
+          <button
+            onClick={() => toggleSel(p.id)}
+            className={`w-5 h-5 mt-2 rounded border-2 flex items-center justify-center shrink-0 transition-colors cursor-pointer ${seleccionado ? (color==='emerald'?'bg-emerald-500 border-emerald-500':'bg-rose-500 border-rose-500') : 'border-gray-600 hover:border-gray-400'}`}
+          >
+            {seleccionado && <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" strokeWidth="3" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7"/></svg>}
+          </button>
           <div className={`w-9 h-9 rounded-full flex items-center justify-center text-base shrink-0 ${color==='emerald'?'bg-emerald-950/60 border border-emerald-900':'bg-rose-950/60 border border-rose-900'}`}>
             {color==='emerald' ? '🤝' : '💳'}
           </div>
@@ -493,7 +521,7 @@ export function Finanzas() {
           { key: 'prestamos',   label: 'Préstamos',   badge: prestamosActivos },
           { key: 'creditos',    label: 'Créditos',    badge: creditos.filter(c=>c.estado==='activo' && c.fecha_proximo_pago && diasHasta(c.fecha_proximo_pago)<=5).length },
         ].map(t=>(
-          <button key={t.key} onClick={()=>setTab(t.key as typeof tab)}
+          <button key={t.key} onClick={()=>{ setTab(t.key as typeof tab); setSelPr(new Set()); }}
             className={`flex-1 py-2 text-xs font-medium rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${tab===t.key?'bg-gray-800 text-gray-100 shadow-sm':'text-gray-600 hover:text-gray-400'}`}>
             {t.label}
             {t.badge > 0 && (
@@ -842,6 +870,55 @@ export function Finanzas() {
               </div>
             </div>
           )}
+
+          {/* Barra de selección */}
+          {selPr.size > 0 && (() => {
+            const sel = prestamos.filter(p => selPr.has(p.id));
+            const totalPendiente = sel.reduce((s, p) => s + (+p.monto - +p.monto_devuelto), 0);
+            const totalMonto     = sel.reduce((s, p) => s + +p.monto, 0);
+            const cobrar  = sel.filter(p => p.tipo === 'prestado').reduce((s, p) => s + (+p.monto - +p.monto_devuelto), 0);
+            const pagar   = sel.filter(p => p.tipo === 'recibido').reduce((s, p) => s + (+p.monto - +p.monto_devuelto), 0);
+            return (
+              <div className="sticky bottom-4 mt-6 bg-gray-950/95 backdrop-blur border border-gray-700 rounded-2xl p-4 flex items-center justify-between gap-4 flex-wrap shadow-xl">
+                <div className="flex items-center gap-4 flex-wrap">
+                  <span className="text-xs text-gray-400">{selPr.size} préstamo{selPr.size !== 1 ? 's' : ''} seleccionado{selPr.size !== 1 ? 's' : ''}</span>
+                  <div className="flex items-center gap-3 flex-wrap">
+                    <div>
+                      <span className="text-[10px] text-gray-600 uppercase tracking-wider block">Total monto</span>
+                      <span className="text-sm font-semibold text-gray-100">${fmt(totalMonto)}</span>
+                    </div>
+                    <div className="w-px h-8 bg-gray-800" />
+                    <div>
+                      <span className="text-[10px] text-gray-600 uppercase tracking-wider block">Pendiente total</span>
+                      <span className="text-sm font-semibold text-gray-100">${fmt(totalPendiente)}</span>
+                    </div>
+                    {cobrar > 0 && (
+                      <>
+                        <div className="w-px h-8 bg-gray-800" />
+                        <div>
+                          <span className="text-[10px] text-gray-600 uppercase tracking-wider block">Por cobrar</span>
+                          <span className="text-sm font-semibold text-emerald-400">${fmt(cobrar)}</span>
+                        </div>
+                      </>
+                    )}
+                    {pagar > 0 && (
+                      <>
+                        <div className="w-px h-8 bg-gray-800" />
+                        <div>
+                          <span className="text-[10px] text-gray-600 uppercase tracking-wider block">Por pagar</span>
+                          <span className="text-sm font-semibold text-rose-400">${fmt(pagar)}</span>
+                        </div>
+                      </>
+                    )}
+                  </div>
+                </div>
+                <button onClick={() => setSelPr(new Set())}
+                  className="text-xs text-gray-500 hover:text-gray-300 transition-colors cursor-pointer">
+                  Limpiar
+                </button>
+              </div>
+            );
+          })()}
         </>
       )}
 
