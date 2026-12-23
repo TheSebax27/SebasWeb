@@ -23,4 +23,9 @@ dist-ssr
 *.sln
 *.sw?
 
- service-account.json secrets.env .env supabase/.temp/ node_modules/
+service-account.json
+secrets.env
+.env
+.env.*
+!.env.example
+supabase/.temp/
