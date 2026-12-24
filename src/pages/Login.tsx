@@ -1,6 +1,6 @@
 import { FormEvent, useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-import { supabase } from '../supabaseClient';
+import { supabase, setRecordarSesion } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { Icon, SparkleSeal } from '../components/UI';
 import loginBg from '../assets/login-bg.jpg';
@@ -27,19 +27,21 @@ export function Login() {
     setError(null);
     setAviso(null);
     setEnviando(true);
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
+    setRecordarSesion(recordarme);
+    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
     setEnviando(false);
     if (error) setError('Usuario o contraseña incorrectos');
   }
 
   async function manejarOlvide() {
-    if (!email) {
+    const correo = email.trim();
+    if (!correo) {
       setError('Escribe tu correo arriba para poder enviarte el enlace');
       return;
     }
     setError(null);
     setEnviandoReset(true);
-    const { error } = await supabase.auth.resetPasswordForEmail(email);
+    const { error } = await supabase.auth.resetPasswordForEmail(correo);
     setEnviandoReset(false);
     if (error) setError('No se pudo enviar el enlace de recuperación');
     else setAviso('Te enviamos un enlace a tu correo para restablecer la contraseña');
@@ -83,11 +85,13 @@ export function Login() {
             <div className="relative">
               <Icon.User className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
               <input
-                className="w-full bg-white/60 border border-gray-950/10 rounded-xl text-gray-950 text-sm pl-10 pr-3.5 py-3 placeholder-gray-600/70 focus:outline-none focus:border-emerald-600/60 focus:ring-2 focus:ring-emerald-600/15 transition-all duration-150"
+                className="w-full bg-white/60 border border-gray-950/10 rounded-xl text-gray-950 text-sm pl-10 pr-3.5 py-3 placeholder-gray-600/70 focus:outline-none focus:border-emerald-600/60 focus:ring-2 focus:ring-emerald-600/15 transition-all duration-150 disabled:opacity-60"
                 type="email"
                 placeholder="Usuario o correo electrónico"
+                autoComplete="username"
                 value={email}
                 onChange={e => setEmail(e.target.value)}
+                disabled={enviando}
                 required
               />
             </div>
@@ -95,11 +99,13 @@ export function Login() {
             <div className="relative">
               <Icon.Lock className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
               <input
-                className="w-full bg-white/60 border border-gray-950/10 rounded-xl text-gray-950 text-sm pl-10 pr-10 py-3 placeholder-gray-600/70 focus:outline-none focus:border-emerald-600/60 focus:ring-2 focus:ring-emerald-600/15 transition-all duration-150"
+                className="w-full bg-white/60 border border-gray-950/10 rounded-xl text-gray-950 text-sm pl-10 pr-10 py-3 placeholder-gray-600/70 focus:outline-none focus:border-emerald-600/60 focus:ring-2 focus:ring-emerald-600/15 transition-all duration-150 disabled:opacity-60"
                 type={verPassword ? 'text' : 'password'}
                 placeholder="Contraseña"
+                autoComplete="current-password"
                 value={password}
                 onChange={e => setPassword(e.target.value)}
+                disabled={enviando}
                 required
               />
               <button
@@ -107,6 +113,7 @@ export function Login() {
                 onClick={() => setVerPassword(v => !v)}
                 className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-800 transition-colors cursor-pointer"
                 tabIndex={-1}
+                aria-label={verPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
               >
                 {verPassword ? <Icon.EyeOff className="w-4 h-4" /> : <Icon.Eye className="w-4 h-4" />}
               </button>
