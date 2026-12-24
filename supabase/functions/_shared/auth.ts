@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { corsHeaders } from "./cors.ts";
 
 /**
  * Crea un cliente Supabase con la service_role key (acceso total,
@@ -24,6 +25,7 @@ export async function requireAdmin(
   if (!authHeader) {
     throw new Response(JSON.stringify({ error: "Falta token de autorización" }), {
       status: 401,
+      headers: corsHeaders,
     });
   }
 
@@ -31,7 +33,10 @@ export async function requireAdmin(
   const { data: userData, error: userError } = await adminClient.auth.getUser(jwt);
 
   if (userError || !userData.user) {
-    throw new Response(JSON.stringify({ error: "Token inválido" }), { status: 401 });
+    throw new Response(JSON.stringify({ error: "Token inválido" }), {
+      status: 401,
+      headers: corsHeaders,
+    });
   }
 
   const { data: perfil, error: perfilError } = await adminClient
@@ -43,6 +48,7 @@ export async function requireAdmin(
   if (perfilError || !perfil || perfil.rol !== "admin" || !perfil.activo) {
     throw new Response(JSON.stringify({ error: "Requiere rol de administrador" }), {
       status: 403,
+      headers: corsHeaders,
     });
   }
 
