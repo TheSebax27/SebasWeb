@@ -1,77 +1,102 @@
 # SebasWeb — CLAUDE.md
 
 ## Descripción general
-App web personal de Sebastián. Incluye gestión de módulos con galería de fotos (Drive), finanzas personales, metas, rutinas de gym, notas y tracker de entretenimiento.
+App web personal de Sebastián. Dashboard con accesos directos a: galería de tableros/módulos (fotos en Drive), finanzas (transacciones + créditos + préstamos), metas, rutinas de gym, notas, entretenimiento (películas/series/juegos) y eventos (conciertos + partidos). Permisos granulares por sección y por módulo para usuarios no-admin.
 
 ## Stack
-- **Frontend:** React 18 + TypeScript + Vite + React Router v6
-- **Backend:** Supabase (Auth, Postgres, Edge Functions en Deno/TypeScript)
+- **Frontend:** React 18 + TypeScript + Vite + React Router v6 (rutas con lazy loading)
+- **Backend:** Supabase (Auth, Postgres con RLS, Edge Functions en Deno/TypeScript)
 - **Almacenamiento fotos:** Google Drive via OAuth2 refresh token
-- **CSS:** Tailwind CSS v4 via `@tailwindcss/vite` (sin `tailwind.config.ts`) — `@import "tailwindcss"` en `src/index.css`
-- **Tipografía:** Instrument Serif (títulos/display) + Inter (UI) via Google Fonts en `index.html`
-- **Componentes compartidos:** `src/components/UI.tsx` — PageHeader, Btn, Field, Badge, Divider, EmptyState, StatTile
+- **CSS:** Tailwind CSS v4 via `@tailwindcss/vite` (sin `tailwind.config.ts`) — todo el theming vive en `@theme` dentro de `src/index.css`
+- **Tipografía:** Fraunces (`font-serif`, títulos/display) + Inter (UI, body) via Google Fonts en `index.html`
+- **Iconos:** `lucide-react`
+- **Componentes compartidos:** `src/components/UI.tsx` — `Icon`, `SparkleSeal`, `Wordmark`, `PageHeader`, `Btn`, `Field`, `inputCls`/`selectCls`/`textareaCls`, `Badge`, `StatTile`, `EmptyState`, `Card`, `LazyImage`, `ConfirmDialog`
 - **Deploy:** Vercel (frontend) + Supabase (backend/functions)
 
 ## Sistema de diseño
-- **Paleta:** Crema cálida (#F7F6F3 bg), verde bosque profundo (#1A3A2E acento), negro cálido (#111110)
-- **Elemento distintivo:** Numeración de secciones `01 / MÓDULOS`, `02 / FINANZAS`, etc. en cada PageHeader
-- **Clases clave:** `.page`, `.page-wide`, `.card`, `.btn`, `.btn-primary/ghost/text/danger`, `.input`, `.field`, `.badge`, `.pill-tab`, `.stat-tile`, `.ph` (page header)
-- **Dark mode:** Soportado via `@media (prefers-color-scheme: dark)` con CSS vars
+El tema es **oscuro** y se define remapeando las escalas de color de Tailwind dentro de `@theme` (no hay clases `.page`/`.card`/`.btn` genéricas — los componentes usan utilidades de Tailwind directamente, apoyándose en los helpers de `UI.tsx`):
+
+- **`gray-*`** → tinta cálida casi negra / papel crema (`gray-950` #100C09 fondo, `gray-50` #F8F3E8 texto claro). Toda referencia a `gray-900`, `bg-gray-900/60`, etc. en el código usa esta escala remapeada, **no** gris neutro.
+- **`emerald-*`** → carmesí/rojo envejecido (`emerald-500` #C8102E), es el acento principal pese al nombre de la clase (histórico del rediseño). Úsalo para focos, estados activos y CTAs primarios.
+- **`sage-*`** (400/900/950) → verde apagado, reservado solo para estados de "éxito" (ej. balance positivo, completado).
+- **Identidad:** "tinta cálida casi negra + dorado envejecido + papel crema", nace del login con vidrio esmerilado sobre un collage tipo cómic y se repite en toda la app.
+- **Clases utilitarias propias:** `.glass` / `.glass-strong` (vidrio esmerilado), `.grain` (textura de ruido), `.drift-slow`/`.drift-slower` (blobs flotantes de fondo), `.page-fade` (fade-in de página), `.scrollbar-none`, `.progress-fill` (barra de Metas), animaciones de diálogo Radix (`.dialog-overlay`, `.dialog-content`).
+- **Responsive:** Navbar con menú hamburguesa en `< md`, dropdown de usuario en vez de lista de acciones.
 
 ## Estructura de carpetas
 ```
 src/
-  App.tsx                    # Router principal — todas las rutas
-  types.ts                   # Todas las interfaces TypeScript
+  App.tsx                    # Router principal — todas las rutas, lazy loading, ScrollToTop
+  types.ts                   # Todas las interfaces TypeScript (incluye permisos granulares)
   supabaseClient.ts          # Cliente Supabase singleton
-  context/AuthContext.tsx    # Contexto de autenticación (perfil + sesión)
+  context/AuthContext.tsx    # Sesión + perfil + tieneAcceso()/puedeEditar()/puedeVerModulo()
   components/
-    Navbar.tsx               # Barra de navegación con links activos resaltados
-    ProtectedRoute.tsx       # Guard de rutas por rol
+    Navbar.tsx               # Nav responsive: links desktop, hamburguesa + dropdown de usuario en mobile
+    ProtectedRoute.tsx       # Guard de rutas por rol y/o por sección (permisos)
+    UI.tsx                   # Librería de componentes compartidos (ver arriba)
   pages/
     Login.tsx                # Página de login
-    Modulos.tsx              # Lista de módulos (todos los roles)
-    ModuloDetalle.tsx        # Detalle + galería + sección de sub-módulos con crear/eliminar
+    Dashboard.tsx            # Home — resumen por sección con accesos directos (según permisos)
+    Modulos.tsx              # Lista de tableros/módulos
+    ModuloDetalle.tsx        # Detalle + galería + sub-módulos (crear/eliminar)
     SubmoduloDetalle.tsx     # Detalle de sub-módulo con galería propia (breadcrumb incluido)
     CrearModulo.tsx          # Formulario crear módulo (solo admin)
-    Usuarios.tsx             # Gestión de usuarios (solo admin)
-    Finanzas.tsx             # Ingresos/gastos con categorías personalizadas
+    Usuarios.tsx             # Gestión de usuarios + permisos granulares (solo admin)
+    Finanzas.tsx             # Ingresos/gastos por categoría + créditos + préstamos
     Metas.tsx                # Objetivos con barra de progreso y fecha límite
-    Gym.tsx                  # Rutinas → días → ejercicios
+    Gym.tsx                  # Rutinas → días → ejercicios (series/reps/peso en kg o lbs)
     Notas.tsx                # Notas de colores con modal de edición
-    Entretenimiento.tsx      # Películas, series y juegos (quiero/en progreso/visto)
+    Entretenimiento.tsx      # Películas, series y juegos (quiero/en progreso/visto) + portada
+    Eventos.tsx              # Conciertos y partidos (fui / quiero ir) + foto
 
 supabase/functions/
   _shared/
     auth.ts                  # crearClienteAdmin(), requireAdmin()
     cors.ts                  # corsHeaders + handleCors()
-    google-drive.ts          # obtenerAccessToken(), crearCarpetaModulo(), crearSubcarpeta(parentId, nombre), subirArchivoADrive(), urlMiniaturaDrive()
-  crear-modulo/index.ts      # POST: crea carpeta en Drive + registro en BD
-  crear-submodulo/index.ts   # POST {nombre, descripcion, modulo_id}: crea subcarpeta en Drive + registro en BD
-  crear-usuario/index.ts     # POST: crea usuario en Auth + perfil en BD
-  subir-foto/index.ts        # POST multipart {modulo_id, foto, descripcion}: sube foto a Drive + BD
-  subir-foto-submodulo/index.ts # POST multipart {submodulo_id, foto, descripcion}: sube foto al sub-módulo
+    google-drive.ts          # obtenerAccessToken(), crearCarpetaModulo(), crearSubcarpeta(), subirArchivoADrive(), urlMiniaturaDrive()
+  crear-modulo/              # POST: crea carpeta en Drive + registro en BD
+  crear-submodulo/           # POST {nombre, descripcion, modulo_id}: crea subcarpeta en Drive + registro en BD
+  crear-usuario/             # POST: crea usuario en Auth + perfil en BD
+  subir-foto/                # POST multipart {modulo_id, foto, descripcion}: sube foto a Drive + BD
+  subir-foto-submodulo/      # POST multipart {submodulo_id, foto, descripcion}: sube foto al sub-módulo
+  subir-foto-evento/         # POST multipart {item_id, tabla: "conciertos"|"partidos", foto}
+  subir-portada-entretenimiento/ # POST multipart {item_id, portada, tipo: "pelicula"|"serie"|"juego"}
+  eliminar-foto/             # POST {foto_id, tipo: "modulo"|"submodulo"}: borra de Drive + BD
+  eliminar-foto-evento/      # POST {item_id, tabla: "conciertos"|"partidos"}
+  eliminar-portada-entretenimiento/ # POST {item_id}: borra portada de Drive (BD la borra el cliente)
 
 supabase/
-  nuevas_secciones.sql       # Tablas: transacciones, metas, rutinas, notas, entretenimiento
-  gym_rediseno.sql           # Tablas gym con nivel días: dias_rutina + ejercicios_rutina
+  nuevas_secciones.sql       # Tablas base: transacciones, metas, rutinas, notas, entretenimiento
+  gym_rediseno.sql           # Rediseño gym con nivel días: dias_rutina + ejercicios_rutina
+  gym_unidad.sql             # Agrega unidad ('kg'/'lbs') a ejercicios_rutina
   finanzas_setup.sql         # Tabla categorias_finanzas + recrear transacciones con categoria_id
+  submodulos_setup.sql       # Tablas submodulos y submodulo_fotos
+  permisos_setup.sql         # Columna permisos (jsonb) en perfiles — permisos granulares
+  creditos_setup.sql         # Tabla creditos (créditos/deudas con cuotas)
+  prestamos_setup.sql        # Tabla prestamos (prestado/recibido a personas)
+  conciertos_setup.sql       # Tabla conciertos
+  partidos_setup.sql         # Tabla partidos
+  entretenimiento_v2.sql     # Agrega portada/plataforma/fecha_finalizado a entretenimiento
 ```
 
 ## Rutas
 | Ruta | Componente | Acceso |
 |------|-----------|--------|
 | `/login` | Login | Público |
-| `/` | Modulos | Todos |
-| `/modulos/nuevo` | CrearModulo | Admin |
-| `/modulos/:id` | ModuloDetalle | Todos |
-| `/modulos/:id/submodulos/:subId` | SubmoduloDetalle | Todos |
-| `/finanzas` | Finanzas | Admin |
-| `/metas` | Metas | Admin |
-| `/gym` | Gym | Admin |
-| `/notas` | Notas | Admin |
-| `/entretenimiento` | Entretenimiento | Admin |
+| `/` | Dashboard | Autenticado |
+| `/tableros` | Modulos | Sección `galeria` |
+| `/tableros/nuevo` | CrearModulo | Admin |
+| `/tableros/:id` | ModuloDetalle | Sección `galeria` |
+| `/tableros/:id/submodulos/:subId` | SubmoduloDetalle | Sección `galeria` |
+| `/finanzas` | Finanzas | Sección `finanzas` |
+| `/metas` | Metas | Sección `metas` |
+| `/gym` | Gym | Sección `gym` |
+| `/notas` | Notas | Sección `notas` |
+| `/entretenimiento` | Entretenimiento | Sección `entretenimiento` |
+| `/eventos` | Eventos | Sección `eventos` |
 | `/usuarios` | Usuarios | Admin |
+
+Un usuario `admin` tiene acceso completo a todo sin pasar por el chequeo de permisos.
 
 ## Variables de entorno
 
@@ -89,6 +114,14 @@ GOOGLE_CLIENT_ID=        # App OAuth2 tipo "Web" en Google Cloud Console
 GOOGLE_CLIENT_SECRET=    # Secret de esa app
 GOOGLE_REFRESH_TOKEN=    # Generado via OAuth Playground con cuenta silvasebastian2703@gmail.com
 DRIVE_ROOT_FOLDER_ID=    # ID de carpeta raíz en Google Drive (Mi unidad, compartida con la app OAuth)
+
+# Opcionales — subcarpetas específicas en Drive. Si falta alguna, cae en cascada
+# (carpeta del tipo → DRIVE_ENTRETENIMIENTO_FOLDER_ID/DRIVE_EVENTOS_FOLDER_ID → DRIVE_ROOT_FOLDER_ID)
+DRIVE_EVENTOS_FOLDER_ID=
+DRIVE_ENTRETENIMIENTO_FOLDER_ID=
+DRIVE_PELICULAS_FOLDER_ID=
+DRIVE_SERIES_FOLDER_ID=
+DRIVE_JUEGOS_FOLDER_ID=
 ```
 
 > El refresh token no expira salvo revocación manual en myaccount.google.com/permissions.
@@ -96,10 +129,16 @@ DRIVE_ROOT_FOLDER_ID=    # ID de carpeta raíz en Google Drive (Mi unidad, compa
 
 ## Base de datos (Supabase / Postgres)
 
-### Módulos
+### Perfiles y permisos
 | Tabla | Campos clave |
 |-------|-------------|
-| `perfiles` | `id` (=auth.uid), `email`, `nombre`, `rol` (admin/visualizador), `activo` |
+| `perfiles` | `id` (=auth.uid), `email`, `nombre`, `rol` (admin/visualizador), `activo`, `permisos` (jsonb, ver `PermisosUsuario` en `types.ts`) |
+
+`permisos` tiene forma `{ pestanas: Record<seccion, bool>, edicion: Record<seccion, bool>, modulos_todos: bool, modulos_ids: string[] }`, con secciones: `galeria`, `finanzas`, `metas`, `gym`, `notas`, `entretenimiento`, `eventos`. Resuelto/mergeado con defaults en `AuthContext.resolverPermisos()`.
+
+### Tableros/Módulos
+| Tabla | Campos clave |
+|-------|-------------|
 | `modulos` | `id`, `nombre`, `descripcion`, `drive_folder_id`, `creado_por`, timestamps |
 | `modulo_fotos` | `id`, `modulo_id`, `drive_file_id`, `url_publica`, `descripcion`, `orden`, `creado_en` |
 | `submodulos` | `id`, `modulo_id` → modulos, `nombre`, `descripcion`, `drive_folder_id`, `creado_por`, `creado_en` |
@@ -110,6 +149,8 @@ DRIVE_ROOT_FOLDER_ID=    # ID de carpeta raíz en Google Drive (Mi unidad, compa
 |-------|-------------|
 | `categorias_finanzas` | `id`, `nombre`, `tipo` (ingreso/gasto/ambos), `emoji` |
 | `transacciones` | `id`, `tipo` (ingreso/gasto), `categoria_id` → categorias_finanzas, `monto`, `descripcion`, `fecha` |
+| `creditos` | `id`, `nombre`, `entidad`, `tipo` (credito/tarjeta/hipoteca/vehiculo/otro), `monto_total`, `cuotas_total`, `cuotas_pagadas`, `monto_cuota`, `tasa_interes`, `fecha_inicio`, `fecha_proximo_pago`, `descripcion`, `estado` (activo/pagado) |
+| `prestamos` | `id`, `tipo` (prestado/recibido), `persona`, `monto`, `descripcion`, `fecha`, `estado` (pendiente/parcial/saldado), `monto_devuelto`, `fecha_devolucion` |
 
 ### Metas
 | Tabla | Campos clave |
@@ -121,7 +162,7 @@ DRIVE_ROOT_FOLDER_ID=    # ID de carpeta raíz en Google Drive (Mi unidad, compa
 |-------|-------------|
 | `rutinas` | `id`, `nombre`, `descripcion` |
 | `dias_rutina` | `id`, `rutina_id` → rutinas, `nombre`, `orden` |
-| `ejercicios_rutina` | `id`, `dia_id` → dias_rutina, `nombre`, `series`, `reps` (texto, admite "8-12"), `peso_kg`, `notas`, `orden` |
+| `ejercicios_rutina` | `id`, `dia_id` → dias_rutina, `nombre`, `series`, `reps` (texto, admite "8-12"), `peso_kg`, `unidad` (kg/lbs), `notas`, `orden` |
 
 ### Notas
 | Tabla | Campos clave |
@@ -131,13 +172,21 @@ DRIVE_ROOT_FOLDER_ID=    # ID de carpeta raíz en Google Drive (Mi unidad, compa
 ### Entretenimiento
 | Tabla | Campos clave |
 |-------|-------------|
-| `entretenimiento` | `id`, `titulo`, `tipo` (pelicula/serie/juego), `estado` (visto/quiero/en_progreso), `rating` (1-5), `notas` |
+| `entretenimiento` | `id`, `titulo`, `tipo` (pelicula/serie/juego), `estado` (visto/quiero/en_progreso), `rating` (1-5), `notas`, `url_portada`, `drive_file_id`, `plataforma`, `fecha_finalizado` |
 
-Todas las tablas nuevas tienen RLS habilitado con política `authenticated` puede todo.
+### Eventos
+| Tabla | Campos clave |
+|-------|-------------|
+| `conciertos` | `id`, `artista`, `tour_festival`, `lugar`, `ciudad`, `fecha`, `estado` (fui/quiero_ir), `notas`, `url_portada`, `drive_file_id` |
+| `partidos` | `id`, `descripcion`, `equipo_local`, `equipo_visitante`, `competicion`, `estadio`, `ciudad`, `fecha`, `resultado`, `estado` (fui/quiero_ir), `notas`, `url_portada`, `drive_file_id` |
 
-## Roles
-- **admin:** acceso completo a todas las secciones
-- **visualizador:** solo puede ver Módulos (lectura)
+Todas las tablas nuevas tienen RLS habilitado con política `authenticated` puede todo (el control de acceso fino se hace en frontend vía `permisos`, no vía RLS por fila).
+
+## Roles y permisos
+- **admin:** acceso completo a todas las secciones y módulos, bypassa `permisos`
+- **visualizador:** acceso controlado por `perfil.permisos` — por sección (`pestanas`/`edicion`) y, en Módulos, por módulo específico (`modulos_todos` / `modulos_ids`)
+- Lógica centralizada en `AuthContext`: `tieneAcceso(seccion)`, `puedeEditar(seccion)`, `puedeVerModulo(moduloId)`
+- `ProtectedRoute` aplica el guard por `rolesPermitidos` (admin) y/o `seccion` (permiso granular)
 
 ## Google Drive — integración
 
@@ -148,12 +197,17 @@ Todas las tablas nuevas tienen RLS habilitado con política `authenticated` pued
 4. Las fotos se hacen públicas con `role: reader, type: anyone`
 5. URL de miniatura: `https://drive.google.com/thumbnail?id={fileId}&sz=w800`
 
-### Flujo de subida de foto
-1. Admin escribe descripción opcional + selecciona imagen en `ModuloDetalle`
-2. POST multipart a Edge Function `subir-foto` (campos: `modulo_id`, `foto`, `descripcion`)
-3. Sube a la carpeta Drive del módulo → guarda `drive_file_id`, `url_publica`, `descripcion` en `modulo_fotos`
+### Flujos de subida/borrado de foto
+- **Módulo/sub-módulo:** `subir-foto` / `subir-foto-submodulo` (multipart) → `eliminar-foto` (borra de Drive + BD)
+- **Eventos (conciertos/partidos):** `subir-foto-evento` / `eliminar-foto-evento`
+- **Portada de entretenimiento:** `subir-portada-entretenimiento` (carpeta según tipo pelicula/serie/juego) / `eliminar-portada-entretenimiento` (solo borra de Drive; el registro en BD lo borra el cliente directamente)
 
 ## Funcionalidades por sección
+
+### Dashboard
+- Tarjetas por sección (`SectionCard`) con resumen de stats, visibles solo si el usuario tiene acceso a esa sección
+- Grid de stats por tarjeta se adapta según cantidad de filas (1/2/3+ columnas)
+- `ScrollToTop` en `App.tsx` resetea el scroll en cada cambio de ruta
 
 ### Finanzas
 - Categorías personalizadas (emoji + nombre + tipo ingreso/gasto/ambos)
@@ -161,6 +215,7 @@ Todas las tablas nuevas tienen RLS habilitado con política `authenticated` pued
 - Navegación mes a mes (‹ ›)
 - Lista de transacciones agrupada por fecha
 - Al agregar transacción: las categorías se filtran según si es ingreso o gasto
+- Créditos/deudas con cuotas (tarjeta, hipoteca, vehículo, etc.) y préstamos a/de personas, con estado de pago
 
 ### Metas
 - Metas con o sin valor numérico objetivo
@@ -172,7 +227,7 @@ Todas las tablas nuevas tienen RLS habilitado con política `authenticated` pued
 ### Gym
 - Rutinas como acordeón (clic expande/cierra)
 - Días como tabs dentro de cada rutina
-- Ejercicios numerados con series × reps + peso kg + notas
+- Ejercicios numerados con series × reps + peso (kg o lbs) + notas
 - Reps acepta rangos de texto ("8-12", "al fallo", etc.)
 - Edición inline de ejercicios
 
@@ -187,6 +242,20 @@ Todas las tablas nuevas tienen RLS habilitado con política `authenticated` pued
 - Filtro por estado: Lo quiero / En progreso / Visto-Jugado
 - Rating con estrellas clicables (actualización inmediata)
 - Cambio de estado directo desde la card
+- Portada opcional (foto en Drive), plataforma y fecha de finalizado
+
+### Eventos
+- Conciertos y partidos en una misma sección, con estado "Fui" / "Quiero ir"
+- Foto opcional por evento (Drive)
+- Partidos incluyen equipos, competición, estadio y resultado
+
+### Usuarios
+- Gestión de cuentas (solo admin): alta vía Edge Function `crear-usuario`
+- Edición de permisos granulares por sección (ver/editar) y por módulo
+
+## Navegación / Navbar
+- Desktop (`md+`): links horizontales con estado activo resaltado + dropdown de usuario (nombre, badge Admin, cerrar sesión) con cierre al hacer clic fuera
+- Mobile (`< md`): botón hamburguesa que despliega los links en columna; el menú se cierra automáticamente al navegar
 
 ## Comandos
 ```bash
@@ -194,16 +263,28 @@ npm run dev      # Servidor de desarrollo Vite
 npm run build    # Build de producción (tsc + vite build)
 
 # Deploy de Edge Functions (reemplazar PROJECT_REF)
-npx supabase functions deploy subir-foto             --project-ref PROJECT_REF
-npx supabase functions deploy subir-foto-submodulo   --project-ref PROJECT_REF
-npx supabase functions deploy crear-modulo           --project-ref PROJECT_REF
-npx supabase functions deploy crear-submodulo        --project-ref PROJECT_REF
-npx supabase functions deploy crear-usuario          --project-ref PROJECT_REF
+npx supabase functions deploy subir-foto                          --project-ref PROJECT_REF
+npx supabase functions deploy subir-foto-submodulo                --project-ref PROJECT_REF
+npx supabase functions deploy subir-foto-evento                   --project-ref PROJECT_REF
+npx supabase functions deploy subir-portada-entretenimiento       --project-ref PROJECT_REF
+npx supabase functions deploy eliminar-foto                       --project-ref PROJECT_REF
+npx supabase functions deploy eliminar-foto-evento                --project-ref PROJECT_REF
+npx supabase functions deploy eliminar-portada-entretenimiento    --project-ref PROJECT_REF
+npx supabase functions deploy crear-modulo                        --project-ref PROJECT_REF
+npx supabase functions deploy crear-submodulo                     --project-ref PROJECT_REF
+npx supabase functions deploy crear-usuario                       --project-ref PROJECT_REF
 ```
 
 ## SQL pendiente de ejecutar en Supabase
 Si es una instalación nueva, ejecutar en orden en el SQL Editor:
 1. `supabase/nuevas_secciones.sql` — tablas base de todas las secciones
 2. `supabase/gym_rediseno.sql` — rediseño gym con nivel días
-3. `supabase/finanzas_setup.sql` — categorías + recrear transacciones
-4. `supabase/submodulos_setup.sql` — tablas `submodulos` y `submodulo_fotos`
+3. `supabase/gym_unidad.sql` — unidad kg/lbs en ejercicios
+4. `supabase/finanzas_setup.sql` — categorías + recrear transacciones
+5. `supabase/submodulos_setup.sql` — tablas `submodulos` y `submodulo_fotos`
+6. `supabase/permisos_setup.sql` — columna `permisos` (jsonb) en `perfiles`
+7. `supabase/creditos_setup.sql` — tabla `creditos`
+8. `supabase/prestamos_setup.sql` — tabla `prestamos`
+9. `supabase/conciertos_setup.sql` — tabla `conciertos`
+10. `supabase/partidos_setup.sql` — tabla `partidos`
+11. `supabase/entretenimiento_v2.sql` — columnas extra en `entretenimiento`
