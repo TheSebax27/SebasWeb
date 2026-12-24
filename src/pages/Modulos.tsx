@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { Modulo } from '../types';
-import { PageHeader, Btn, EmptyState, ConfirmDialog, Icon, inputCls, textareaCls } from '../components/UI';
+import { PageHeader, Btn, EmptyState, ConfirmDialog, Icon, Skeleton, inputCls, textareaCls } from '../components/UI';
 
 const POR_PAGINA = 10;
 
@@ -98,9 +98,9 @@ export function Modulos() {
       />
 
       {cargando ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 animate-pulse">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
           {Array.from({ length: 6 }).map((_, i) => (
-            <div key={i} className="bg-gray-900/60 border border-gray-800 rounded-xl p-5 h-24" />
+            <Skeleton key={i} className="border border-gray-800 h-24" />
           ))}
         </div>
       ) : modulos.length === 0 ? (

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { Rutina, DiaRutina, EjercicioRutina } from '../types';
-import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, inputCls } from '../components/UI';
+import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, Skeleton, inputCls } from '../components/UI';
 
 /* ── Conversiones ── */
 const KG_TO_LBS = 2.20462;
@@ -224,9 +224,9 @@ export function Gym() {
       )}
 
       {cargando && (
-        <div className="flex flex-col gap-3 animate-pulse">
+        <div className="flex flex-col gap-3">
           {Array.from({ length: 3 }).map((_, i) => (
-            <div key={i} className="bg-gray-900/60 border border-gray-800 rounded-xl p-5 h-20" />
+            <Skeleton key={i} className="border border-gray-800 h-20" />
           ))}
         </div>
       )}

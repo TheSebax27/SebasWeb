@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { Nota } from '../types';
-import { PageHeader, Btn, EmptyState, ConfirmDialog } from '../components/UI';
+import { PageHeader, Btn, EmptyState, ConfirmDialog, Skeleton } from '../components/UI';
 
 const COLORES = [
   { valor: '#FEF9C3', label: 'Amarillo' },
@@ -118,9 +118,9 @@ export function Notas() {
       )}
 
       {cargando && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 animate-pulse">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="bg-gray-900/60 border border-gray-800 rounded-xl min-h-[120px]" />
+            <Skeleton key={i} className="border border-gray-800 min-h-[120px]" />
           ))}
         </div>
       )}

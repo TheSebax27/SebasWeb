@@ -4,7 +4,7 @@ import { supabase } from '../supabaseClient';
 import { compressImage } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { Modulo, Submodulo, SubmoduloFoto } from '../types';
-import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, Icon, LazyImage, inputCls, textareaCls } from '../components/UI';
+import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, Icon, LazyImage, Skeleton, inputCls, textareaCls } from '../components/UI';
 
 const FOTOS_POR_PAG = 12;
 
@@ -281,9 +281,9 @@ export function SubmoduloDetalle() {
 
       {/* Galería de fotos */}
       {cargandoFotos ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 animate-pulse">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {Array.from({ length: FOTOS_POR_PAG }).map((_, i) => (
-            <div key={i} className="bg-gray-900/60 border border-gray-800 rounded-xl aspect-square" />
+            <Skeleton key={i} className="border border-gray-800 aspect-square" />
           ))}
         </div>
       ) : fotos.length === 0 ? (

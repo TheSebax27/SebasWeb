@@ -3,7 +3,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { useAuth } from '../context/AuthContext';
 import { supabase } from '../supabaseClient';
 import { Transaccion, CategoriaFinanzas, TipoTransaccion, Prestamo, TipoPrestamo, EstadoPrestamo, Credito, TipoCredito } from '../types';
-import { PageHeader, Btn, Field, StatTile, EmptyState, ConfirmDialog, Icon, inputCls, selectCls } from '../components/UI';
+import { PageHeader, Btn, Field, StatTile, EmptyState, ConfirmDialog, Icon, Skeleton, inputCls, selectCls } from '../components/UI';
 
 /* ── Helpers ── */
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -708,18 +708,18 @@ export function Finanzas() {
 
           {/* Skeleton de carga */}
           {cargTx && (
-            <div className="flex flex-col gap-4 animate-pulse">
+            <div className="flex flex-col gap-4">
               {[3,2,2].map((rows,gi)=>(
                 <div key={gi} className="bg-gray-900/70 border border-gray-800 rounded-xl overflow-hidden">
-                  <div className="h-2.5 bg-gray-800 rounded w-24 mx-4 mt-3 mb-2" />
+                  <Skeleton className="h-2.5 w-24 mx-4 mt-3 mb-2" />
                   {Array.from({length:rows}).map((_,i)=>(
                     <div key={i} className={`flex items-center gap-3 px-4 py-3 ${i<rows-1?'border-b border-gray-800':''}`}>
-                      <div className="w-8 h-8 rounded-full bg-gray-800 shrink-0" />
+                      <Skeleton className="w-8 h-8 rounded-full shrink-0" />
                       <div className="flex-1 flex flex-col gap-1.5">
-                        <div className="h-3 bg-gray-800 rounded w-28" />
-                        <div className="h-2 bg-gray-800/50 rounded w-16" />
+                        <Skeleton className="h-3 w-28" />
+                        <Skeleton className="h-2 w-16" />
                       </div>
-                      <div className="h-3 bg-gray-800 rounded w-16" />
+                      <Skeleton className="h-3 w-16" />
                     </div>
                   ))}
                 </div>
@@ -827,15 +827,15 @@ export function Finanzas() {
           )}
 
           {cargPr && (
-            <div className="flex flex-col gap-3 animate-pulse">
+            <div className="flex flex-col gap-3">
               {[1,2].map(i=>(
                 <div key={i} className="bg-gray-900/70 border border-gray-800 rounded-xl p-4 flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-full bg-gray-800 shrink-0" />
+                  <Skeleton className="w-9 h-9 rounded-full shrink-0" />
                   <div className="flex-1 flex flex-col gap-2">
-                    <div className="h-3 bg-gray-800 rounded w-32" />
-                    <div className="h-2.5 bg-gray-800/50 rounded w-20" />
+                    <Skeleton className="h-3 w-32" />
+                    <Skeleton className="h-2.5 w-20" />
                   </div>
-                  <div className="h-4 bg-gray-800 rounded w-20" />
+                  <Skeleton className="h-4 w-20" />
                 </div>
               ))}
             </div>
@@ -993,18 +993,18 @@ export function Finanzas() {
           )}
 
           {cargCr && (
-            <div className="flex flex-col gap-3 animate-pulse">
+            <div className="flex flex-col gap-3">
               {[1,2].map(i=>(
                 <div key={i} className="bg-gray-900/70 border border-gray-800 rounded-xl p-4 flex flex-col gap-3">
                   <div className="flex items-start gap-3">
-                    <div className="w-9 h-9 rounded-full bg-gray-800 shrink-0" />
+                    <Skeleton className="w-9 h-9 rounded-full shrink-0" />
                     <div className="flex-1 flex flex-col gap-2">
-                      <div className="h-3 bg-gray-800 rounded w-36" />
-                      <div className="h-2.5 bg-gray-800/50 rounded w-24" />
+                      <Skeleton className="h-3 w-36" />
+                      <Skeleton className="h-2.5 w-24" />
                     </div>
-                    <div className="h-4 bg-gray-800 rounded w-20" />
+                    <Skeleton className="h-4 w-20" />
                   </div>
-                  <div className="h-1.5 bg-gray-800 rounded-full w-full" />
+                  <Skeleton className="h-1.5 rounded-full w-full" />
                 </div>
               ))}
             </div>

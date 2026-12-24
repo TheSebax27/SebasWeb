@@ -3,7 +3,7 @@ import { supabase } from '../supabaseClient';
 import { compressImage } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { Concierto, Partido, EstadoAsistencia } from '../types';
-import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, StatTile, Icon, LazyImage, inputCls, textareaCls } from '../components/UI';
+import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, StatTile, Icon, LazyImage, Skeleton, inputCls, textareaCls } from '../components/UI';
 
 type TabEventos = 'conciertos' | 'partidos';
 type TablaEvento = 'conciertos' | 'partidos';
@@ -440,9 +440,9 @@ export function Eventos() {
           </div>
 
           {cargC ? (
-            <div className="flex flex-col gap-3 animate-pulse">
+            <div className="flex flex-col gap-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="bg-gray-900/60 border border-gray-800 rounded-xl h-20" />
+                <Skeleton key={i} className="border border-gray-800 h-20" />
               ))}
             </div>
           ) : conciertosFiltrados.length === 0 ? (
@@ -528,9 +528,9 @@ export function Eventos() {
           </div>
 
           {cargP ? (
-            <div className="flex flex-col gap-3 animate-pulse">
+            <div className="flex flex-col gap-3">
               {Array.from({ length: 3 }).map((_, i) => (
-                <div key={i} className="bg-gray-900/60 border border-gray-800 rounded-xl h-20" />
+                <Skeleton key={i} className="border border-gray-800 h-20" />
               ))}
             </div>
           ) : partidosFiltrados.length === 0 ? (

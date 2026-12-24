@@ -172,6 +172,12 @@ export function EmptyState({ message }: { message: string }) {
   );
 }
 
+/* ── Skeleton — placeholder de carga con barrido de luz, usar ───── */
+/* ── mientras se esperan datos de Supabase (no imágenes) ─────────── */
+export function Skeleton({ className = '', style }: { className?: string; style?: React.CSSProperties }) {
+  return <div className={cn('skeleton rounded-lg', className)} style={style} />;
+}
+
 /* ── Card ───────────────────────────────────────────────────────── */
 export function Card({ children, className = '', interactive = true }: { children: React.ReactNode; className?: string; interactive?: boolean }) {
   return (

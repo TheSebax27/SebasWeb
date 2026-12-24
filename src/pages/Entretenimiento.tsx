@@ -3,7 +3,7 @@ import { supabase } from '../supabaseClient';
 import { compressImage } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { EntretenimientoItem, TipoEntretenimiento, EstadoEntretenimiento } from '../types';
-import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, StatTile, Icon, LazyImage, inputCls, textareaCls, selectCls } from '../components/UI';
+import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, StatTile, Icon, LazyImage, Skeleton, inputCls, textareaCls, selectCls } from '../components/UI';
 
 /* ── Constantes ─────────────────────────────────────────── */
 export const TIPOS: { valor: TipoEntretenimiento; label: string; emoji: string }[] = [
@@ -431,9 +431,9 @@ export function Entretenimiento() {
 
       {/* Contenido */}
       {cargando ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 animate-pulse">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
           {Array.from({ length: 8 }).map((_, i) => (
-            <div key={i} className="bg-gray-900/60 border border-gray-800 rounded-xl h-32" />
+            <Skeleton key={i} className="border border-gray-800" style={{ aspectRatio: '2/3' }} />
           ))}
         </div>
       ) : filtrados.length === 0 ? (

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { Meta } from '../types';
-import { PageHeader, Btn, Field, StatTile, EmptyState, ConfirmDialog, inputCls, textareaCls } from '../components/UI';
+import { PageHeader, Btn, Field, StatTile, EmptyState, ConfirmDialog, Skeleton, inputCls, textareaCls } from '../components/UI';
 
 type Filtro = 'activas' | 'completadas' | 'todas';
 const FORM0 = { titulo: '', descripcion: '', valor_meta: '', fecha_limite: '' };
@@ -133,9 +133,9 @@ export function Metas() {
       </div>
 
       {cargando && (
-        <div className="flex flex-col gap-3 animate-pulse">
+        <div className="flex flex-col gap-3">
           {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="bg-gray-900/60 border border-gray-800 rounded-xl p-5 h-24" />
+            <Skeleton key={i} className="border border-gray-800 h-24" />
           ))}
         </div>
       )}
