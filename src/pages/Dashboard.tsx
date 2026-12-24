@@ -41,16 +41,19 @@ function SectionCard({
 }) {
   if (!visible) return null;
   return (
-    <Link to={to} className={`group block bg-gray-900/60 border border-gray-800/70 hover:border-gray-700 rounded-2xl p-5 transition-all duration-200 hover:bg-gray-900/80 border-l-2 ${borderColor}`}>
+    <Link
+      to={to}
+      className={`group block bg-gray-900/60 border border-gray-800/70 hover:border-gray-700 rounded-2xl p-5 transition-all duration-300 ease-out hover:bg-gray-900/80 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-18px_rgba(0,0,0,0.6)] border-l-2 ${borderColor}`}
+    >
       <div className="flex items-center gap-3 mb-4">
-        <span className="text-2xl leading-none">{emoji}</span>
+        <span className="text-2xl leading-none transition-transform duration-300 group-hover:scale-110">{emoji}</span>
         <span className={`text-[10px] font-semibold tracking-[0.2em] uppercase ${accent}`}>{title}</span>
-        <Icon.ArrowRight className={`w-3.5 h-3.5 ml-auto ${accent} opacity-0 group-hover:opacity-100 transition-opacity`} />
+        <Icon.ArrowRight className={`w-3.5 h-3.5 ml-auto ${accent} opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all duration-300`} />
       </div>
-      <div className={`grid gap-2 ${rows.length >= 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
+      <div className={`grid gap-2 ${rows.length === 1 ? 'grid-cols-1' : rows.length === 2 ? 'grid-cols-2' : rows.length >= 4 ? 'grid-cols-2' : 'grid-cols-3'}`}>
         {rows.map(r => (
           <div key={r.label}>
-            <div className="font-serif text-2xl text-gray-50 leading-none tabular-nums">{r.value}</div>
+            <div className={`font-serif text-gray-50 leading-none tabular-nums ${rows.length === 1 ? 'text-4xl' : 'text-2xl'}`}>{r.value}</div>
             <div className="text-[10px] font-semibold tracking-wider uppercase text-gray-600 mt-1.5 leading-tight">{r.label}</div>
           </div>
         ))}
@@ -76,14 +79,13 @@ export function Dashboard() {
   const [stats, setStats] = useState<DashStats | null>(null);
   const [cargando, setCargando] = useState(true);
 
-  const esAdmin = perfil?.rol === 'admin';
-  const verFinanzas       = esAdmin || tieneAcceso('finanzas');
-  const verMetas          = esAdmin || tieneAcceso('metas');
-  const verGym            = esAdmin || tieneAcceso('gym');
-  const verNotas          = esAdmin || tieneAcceso('notas');
-  const verEntretenimiento= esAdmin || tieneAcceso('entretenimiento');
-  const verEventos        = esAdmin || tieneAcceso('eventos');
-  const verGaleria        = esAdmin || tieneAcceso('galeria');
+  const verFinanzas        = tieneAcceso('finanzas');
+  const verMetas           = tieneAcceso('metas');
+  const verGym             = tieneAcceso('gym');
+  const verNotas           = tieneAcceso('notas');
+  const verEntretenimiento = tieneAcceso('entretenimiento');
+  const verEventos         = tieneAcceso('eventos');
+  const verGaleria         = tieneAcceso('galeria');
 
   useEffect(() => { cargar(); }, []);
 

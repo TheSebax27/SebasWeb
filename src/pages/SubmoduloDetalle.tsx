@@ -45,8 +45,12 @@ export function SubmoduloDetalle() {
   const [fotoDescEdit, setFotoDescEdit] = useState('');
   const [confirmFoto,  setConfirmFoto]  = useState<SubmoduloFoto | null>(null);
 
+  const buscarSeq = useRef(0);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   /* ── Carga de fotos paginada (con búsqueda opcional) ── */
   async function cargarFotos(pag: number, q = busqueda) {
+    const seq = ++buscarSeq.current;
     setCargandoFotos(true);
     try {
       const desde = pag * FOTOS_POR_PAG;
@@ -64,10 +68,11 @@ export function SubmoduloDetalle() {
       }
 
       const { data, count } = await query;
+      if (seq !== buscarSeq.current) return; // respuesta obsoleta (llegó después de una búsqueda más reciente)
       setFotos((data as SubmoduloFoto[]) ?? []);
       setTotalFotos(count ?? 0);
     } finally {
-      setCargandoFotos(false);
+      if (seq === buscarSeq.current) setCargandoFotos(false);
     }
   }
 
@@ -93,9 +98,14 @@ export function SubmoduloDetalle() {
 
   function buscar(q: string) {
     setBusqueda(q);
-    setPagina(0);
-    cargarFotos(0, q);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => {
+      setPagina(0);
+      cargarFotos(0, q);
+    }, 300);
   }
+
+  useEffect(() => () => { if (debounceRef.current) clearTimeout(debounceRef.current); }, []);
 
   const totalPaginas = Math.ceil(totalFotos / FOTOS_POR_PAG);
 
@@ -280,8 +290,8 @@ export function SubmoduloDetalle() {
         <EmptyState message={busqueda ? `Sin resultados para "${busqueda}".` : 'Todavía no hay fotos en este sub-tablero.'} />
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {fotos.map(f => (
-            <div key={f.id} className="bg-gray-900/70 backdrop-blur-sm border border-gray-800 rounded-xl overflow-hidden group relative">
+          {fotos.map((f, i) => (
+            <div key={f.id} className="card-lift bg-gray-900/70 backdrop-blur-sm border border-gray-800 rounded-xl overflow-hidden group relative">
               {canEdit && (
                 <button
                   onClick={() => setConfirmFoto(f)}
@@ -290,7 +300,13 @@ export function SubmoduloDetalle() {
                   <Icon.Trash className="w-3.5 h-3.5" />
                 </button>
               )}
-              <LazyImage src={f.url_publica ?? ''} alt={f.descripcion ?? submodulo.nombre} className="w-full object-cover aspect-square" wrapperClassName="aspect-square" />
+              <LazyImage
+                src={f.url_publica ?? ''}
+                alt={f.descripcion ?? submodulo.nombre}
+                className="w-full h-full object-cover aspect-square transition-transform duration-500 group-hover:scale-105"
+                wrapperClassName="aspect-square"
+                priority={i < 4 ? 'high' : 'auto'}
+              />
 
               {editandoFoto === f.id ? (
                 <div className="px-2 py-2 border-t border-gray-800 flex gap-1.5">

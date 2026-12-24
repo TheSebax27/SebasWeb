@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { Nota } from '../types';
-import { PageHeader, Btn, EmptyState } from '../components/UI';
+import { PageHeader, Btn, EmptyState, ConfirmDialog } from '../components/UI';
 
 const COLORES = [
   { valor: '#FEF9C3', label: 'Amarillo' },
@@ -28,6 +28,7 @@ export function Notas() {
   const [editando, setEditando]   = useState<NE|null>(null);
   const [guardando, setGuardando] = useState(false);
   const [pagina, setPagina]       = useState(0);
+  const [confirmId, setConfirmId] = useState<string|null>(null);
   const tituloRef = useRef<HTMLInputElement>(null);
 
   async function cargar() {
@@ -60,11 +61,12 @@ export function Notas() {
     setGuardando(false); setEditando(null);
   }
 
-  async function eliminar(id: string) {
-    if(!confirm('¿Eliminar esta nota?'))return;
-    await supabase.from('notas').delete().eq('id',id);
-    setNotas(p=>p.filter(n=>n.id!==id));
-    if(editando?.id===id) setEditando(null);
+  async function eliminar() {
+    if(!confirmId) return;
+    await supabase.from('notas').delete().eq('id',confirmId);
+    setNotas(p=>p.filter(n=>n.id!==confirmId));
+    if(editando?.id===confirmId) setEditando(null);
+    setConfirmId(null);
   }
 
   return (
@@ -98,7 +100,7 @@ export function Notas() {
             </div>
             <div className="flex justify-between items-center pt-1">
               {editando.id
-                ? <button className="text-xs text-rose-600 hover:text-rose-800 cursor-pointer transition-colors" onClick={()=>eliminar(editando.id!)}>Eliminar</button>
+                ? <button className="text-xs text-rose-600 hover:text-rose-800 cursor-pointer transition-colors" onClick={()=>setConfirmId(editando.id!)}>Eliminar</button>
                 : <div />}
               <div className="flex gap-2">
                 <button onClick={()=>setEditando(null)}
@@ -169,6 +171,14 @@ export function Notas() {
           </>
         );
       })()}
+
+      <ConfirmDialog
+        open={!!confirmId}
+        title="Eliminar nota"
+        message="Se eliminará esta nota permanentemente."
+        onConfirm={eliminar}
+        onCancel={()=>setConfirmId(null)}
+      />
     </div>
   );
 }

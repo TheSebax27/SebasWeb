@@ -10,6 +10,7 @@ const SECCIONES: { key: SeccionPermiso; label: string; emoji: string }[] = [
   { key: 'gym',             label: 'Gym',             emoji: '🏋️' },
   { key: 'notas',           label: 'Notas',           emoji: '📝' },
   { key: 'entretenimiento', label: 'Entretenimiento', emoji: '🎬' },
+  { key: 'eventos',         label: 'Eventos',         emoji: '🎵' },
 ];
 
 function Toggle({ value, onChange, disabled = false }: { value: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
@@ -158,7 +159,7 @@ export function Usuarios() {
             const abierto = editandoId === u.id;
 
             return (
-              <div key={u.id} className={`bg-gray-900/70 backdrop-blur-sm border rounded-xl overflow-hidden transition-colors ${abierto ? 'border-emerald-900' : 'border-gray-800'}`}>
+              <div key={u.id} className={`${abierto ? '' : 'card-lift'} bg-gray-900/70 backdrop-blur-sm border rounded-xl overflow-hidden ${abierto ? 'border-emerald-900' : 'border-gray-800'}`}>
                 {/* Fila principal */}
                 <div className="flex items-center gap-3 px-4 py-3">
                   <div className="w-9 h-9 rounded-full bg-emerald-950 border border-emerald-900 flex items-center justify-center text-sm font-semibold text-emerald-400 shrink-0">

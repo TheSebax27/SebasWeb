@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
 import { supabase } from '../supabaseClient';
 import { compressImage } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
@@ -57,14 +57,14 @@ function FotoEvento({ url, esAdmin, subiendo, onFile, emoji }: {
 }
 
 /* ── Tarjeta Concierto ─────────────────────────────────── */
-function ConciertoCard({ c, esAdmin, subiendoId, onEliminar, onToggleEstado, onFoto }: {
+const ConciertoCard = memo(function ConciertoCard({ c, esAdmin, subiendoId, onEliminar, onToggleEstado, onFoto }: {
   c: Concierto; esAdmin: boolean; subiendoId: string | null;
   onEliminar: (c: Concierto) => void;
   onToggleEstado: (c: Concierto) => void;
   onFoto: (c: Concierto, f: File) => void;
 }) {
   return (
-    <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-gray-700 rounded-xl p-4 flex gap-3 transition-colors group">
+    <div className="card-lift bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-gray-700 rounded-xl p-4 flex gap-3 group">
       <FotoEvento
         url={c.url_portada}
         esAdmin={esAdmin}
@@ -105,17 +105,17 @@ function ConciertoCard({ c, esAdmin, subiendoId, onEliminar, onToggleEstado, onF
       )}
     </div>
   );
-}
+});
 
 /* ── Tarjeta Partido ───────────────────────────────────── */
-function PartidoCard({ p, esAdmin, subiendoId, onEliminar, onToggleEstado, onFoto }: {
+const PartidoCard = memo(function PartidoCard({ p, esAdmin, subiendoId, onEliminar, onToggleEstado, onFoto }: {
   p: Partido; esAdmin: boolean; subiendoId: string | null;
   onEliminar: (p: Partido) => void;
   onToggleEstado: (p: Partido) => void;
   onFoto: (p: Partido, f: File) => void;
 }) {
   return (
-    <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-gray-700 rounded-xl p-4 flex gap-3 transition-colors group">
+    <div className="card-lift bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-gray-700 rounded-xl p-4 flex gap-3 group">
       <FotoEvento
         url={p.url_portada}
         esAdmin={esAdmin}
@@ -162,6 +162,22 @@ function PartidoCard({ p, esAdmin, subiendoId, onEliminar, onToggleEstado, onFot
         </div>
       )}
     </div>
+  );
+});
+
+/* ── Filtro (hoisted: evita recrear el tipo de componente en cada render) ── */
+function FiltroBadge({ valor, actual, onSet }: { valor: EstadoAsistencia | 'todos'; actual: EstadoAsistencia | 'todos'; onSet: () => void }) {
+  const activo = valor === actual;
+  const cls = activo
+    ? valor === 'todos'      ? 'bg-gray-600 border-gray-600 text-gray-100'
+    : valor === 'fui'        ? 'bg-emerald-950 text-emerald-400 border-emerald-900'
+    : 'bg-amber-950 text-amber-400 border-amber-900'
+    : 'bg-transparent border-gray-800 text-gray-600 hover:text-gray-400';
+  const label = valor === 'todos' ? 'Todos' : valor === 'fui' ? '✓ Fui' : '⭐ Quiero ir';
+  return (
+    <button onClick={onSet} className={`text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-all font-medium ${cls}`}>
+      {label}
+    </button>
   );
 }
 
@@ -260,18 +276,18 @@ export function Eventos() {
     setFormC(CONCIERTO0); setShowFormC(false); cargarConciertos();
   }
 
-  async function toggleEstadoConcierto(c: Concierto) {
+  const toggleEstadoConcierto = useCallback(async (c: Concierto) => {
     const nuevo: EstadoAsistencia = c.estado === 'fui' ? 'quiero_ir' : 'fui';
     await supabase.from('conciertos').update({ estado: nuevo }).eq('id', c.id);
     setConciertos(p => p.map(x => x.id === c.id ? { ...x, estado: nuevo } : x));
-  }
+  }, []);
 
-  async function cambiarFotoConcierto(c: Concierto, file: File) {
+  const cambiarFotoConcierto = useCallback(async (c: Concierto, file: File) => {
     setSubiendoFC(c.id);
     await subirFotoEvento(c.id, 'conciertos', file);
     setSubiendoFC(null);
     cargarConciertos();
-  }
+  }, []);
 
   async function eliminarConcierto() {
     if (!confirmC) return;
@@ -304,18 +320,18 @@ export function Eventos() {
     setFormP(PARTIDO0); setShowFormP(false); cargarPartidos();
   }
 
-  async function toggleEstadoPartido(p: Partido) {
+  const toggleEstadoPartido = useCallback(async (p: Partido) => {
     const nuevo: EstadoAsistencia = p.estado === 'fui' ? 'quiero_ir' : 'fui';
     await supabase.from('partidos').update({ estado: nuevo }).eq('id', p.id);
     setPartidos(prev => prev.map(x => x.id === p.id ? { ...x, estado: nuevo } : x));
-  }
+  }, []);
 
-  async function cambiarFotoPartido(p: Partido, file: File) {
+  const cambiarFotoPartido = useCallback(async (p: Partido, file: File) => {
     setSubiendoFP(p.id);
     await subirFotoEvento(p.id, 'partidos', file);
     setSubiendoFP(null);
     cargarPartidos();
-  }
+  }, []);
 
   async function eliminarPartido() {
     if (!confirmP) return;
@@ -324,23 +340,23 @@ export function Eventos() {
     setConfirmP(null); cargarPartidos();
   }
 
-  const conciertosFiltrados = filtroC === 'todos' ? conciertos : conciertos.filter(c => c.estado === filtroC);
-  const partidosFiltrados   = filtroP === 'todos' ? partidos   : partidos.filter(p => p.estado === filtroP);
+  const conciertosFiltrados = useMemo(
+    () => filtroC === 'todos' ? conciertos : conciertos.filter(c => c.estado === filtroC),
+    [conciertos, filtroC],
+  );
+  const partidosFiltrados = useMemo(
+    () => filtroP === 'todos' ? partidos : partidos.filter(p => p.estado === filtroP),
+    [partidos, filtroP],
+  );
 
-  function FiltroBadge({ valor, actual, onSet }: { valor: EstadoAsistencia | 'todos'; actual: EstadoAsistencia | 'todos'; onSet: () => void }) {
-    const activo = valor === actual;
-    const cls = activo
-      ? valor === 'todos'      ? 'bg-gray-600 border-gray-600 text-gray-100'
-      : valor === 'fui'        ? 'bg-emerald-950 text-emerald-400 border-emerald-900'
-      : 'bg-amber-950 text-amber-400 border-amber-900'
-      : 'bg-transparent border-gray-800 text-gray-600 hover:text-gray-400';
-    const label = valor === 'todos' ? 'Todos' : valor === 'fui' ? '✓ Fui' : '⭐ Quiero ir';
-    return (
-      <button onClick={onSet} className={`text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-all font-medium ${cls}`}>
-        {label}
-      </button>
-    );
-  }
+  const statsC = useMemo(() => ({
+    fui: conciertos.filter(c => c.estado === 'fui').length,
+    quiero: conciertos.filter(c => c.estado === 'quiero_ir').length,
+  }), [conciertos]);
+  const statsP = useMemo(() => ({
+    fui: partidos.filter(p => p.estado === 'fui').length,
+    quiero: partidos.filter(p => p.estado === 'quiero_ir').length,
+  }), [partidos]);
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
@@ -358,8 +374,8 @@ export function Eventos() {
       {/* Tabs */}
       <div className="flex gap-1 bg-gray-900/50 p-1 rounded-xl border border-gray-800 mb-6">
         {([
-          { key: 'conciertos', label: '🎵 Conciertos', badge: conciertos.filter(c=>c.estado==='quiero_ir').length },
-          { key: 'partidos',   label: '⚽ Partidos',   badge: partidos.filter(p=>p.estado==='quiero_ir').length },
+          { key: 'conciertos', label: '🎵 Conciertos', badge: statsC.quiero },
+          { key: 'partidos',   label: '⚽ Partidos',   badge: statsP.quiero },
         ] as const).map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
             className={`flex-1 py-2 text-xs font-medium rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${tab === t.key ? 'bg-gray-800 text-gray-100 shadow-sm' : 'text-gray-600 hover:text-gray-400'}`}>
@@ -376,8 +392,8 @@ export function Eventos() {
         <>
           <div className="grid grid-cols-3 gap-3 mb-6">
             <StatTile label="Total" value={conciertos.length} />
-            <StatTile label="✓ Fui" value={conciertos.filter(c=>c.estado==='fui').length} />
-            <StatTile label="⭐ Quiero ir" value={conciertos.filter(c=>c.estado==='quiero_ir').length} />
+            <StatTile label="✓ Fui" value={statsC.fui} />
+            <StatTile label="⭐ Quiero ir" value={statsC.quiero} />
           </div>
 
           {showFormC && (
@@ -451,8 +467,8 @@ export function Eventos() {
         <>
           <div className="grid grid-cols-3 gap-3 mb-6">
             <StatTile label="Total" value={partidos.length} />
-            <StatTile label="✓ Fui" value={partidos.filter(p=>p.estado==='fui').length} />
-            <StatTile label="⭐ Quiero ir" value={partidos.filter(p=>p.estado==='quiero_ir').length} />
+            <StatTile label="✓ Fui" value={statsP.fui} />
+            <StatTile label="⭐ Quiero ir" value={statsP.quiero} />
           </div>
 
           {showFormP && (

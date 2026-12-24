@@ -173,29 +173,31 @@ export function EmptyState({ message }: { message: string }) {
 }
 
 /* ── Card ───────────────────────────────────────────────────────── */
-export function Card({ children, className = '' }: { children: React.ReactNode; className?: string }) {
+export function Card({ children, className = '', interactive = true }: { children: React.ReactNode; className?: string; interactive?: boolean }) {
   return (
-    <div className={cn('bg-gray-900/60 border border-gray-800/70 rounded-xl', className)}>
+    <div className={cn('bg-gray-900/60 border border-gray-800/70 rounded-xl', interactive && 'card-lift', className)}>
       {children}
     </div>
   );
 }
 
-/* ── LazyImage — skeleton mientras carga, fade-in al terminar ───── */
+/* ── LazyImage — shimmer mientras carga, blur-up al terminar ────── */
 interface LazyImageProps {
   src: string;
   alt: string;
   className?: string;
   wrapperClassName?: string;
+  /** 'high' para la primera imagen visible de una grilla/carrusel (LCP). */
+  priority?: 'high' | 'low' | 'auto';
 }
 
-export function LazyImage({ src, alt, className = '', wrapperClassName = '' }: LazyImageProps) {
+export function LazyImage({ src, alt, className = '', wrapperClassName = '', priority = 'auto' }: LazyImageProps) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError]   = useState(false);
   return (
     <div className={cn('relative overflow-hidden', wrapperClassName)}>
       {!loaded && !error && (
-        <div className="absolute inset-0 bg-gray-800/60 animate-pulse" />
+        <div className="absolute inset-0 img-shimmer" />
       )}
       {error && (
         <div className="absolute inset-0 flex items-center justify-center bg-gray-900/60">
@@ -205,15 +207,12 @@ export function LazyImage({ src, alt, className = '', wrapperClassName = '' }: L
       <img
         src={src}
         alt={alt}
-        loading="lazy"
+        loading={priority === 'high' ? 'eager' : 'lazy'}
+        fetchPriority={priority}
         decoding="async"
         onLoad={() => setLoaded(true)}
         onError={() => setError(true)}
-        className={cn(
-          'transition-opacity duration-500',
-          loaded ? 'opacity-100' : 'opacity-0',
-          className,
-        )}
+        className={cn(loaded && 'img-reveal', !loaded && 'opacity-0', className)}
       />
     </div>
   );

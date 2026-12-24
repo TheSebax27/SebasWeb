@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { Meta } from '../types';
-import { PageHeader, Btn, Field, StatTile, EmptyState, inputCls, textareaCls } from '../components/UI';
+import { PageHeader, Btn, Field, StatTile, EmptyState, ConfirmDialog, inputCls, textareaCls } from '../components/UI';
 
 type Filtro = 'activas' | 'completadas' | 'todas';
 const FORM0 = { titulo: '', descripcion: '', valor_meta: '', fecha_limite: '' };
@@ -34,6 +34,7 @@ export function Metas() {
   const [guardando, setGuardando] = useState(false);
   const [errorForm, setErrorForm] = useState<string|null>(null);
   const [progreso, setProgreso]   = useState<Record<string,string>>({});
+  const [confirmMeta, setConfirmMeta] = useState<Meta|null>(null);
 
   async function cargar() {
     try {
@@ -73,10 +74,11 @@ export function Metas() {
     setMetas(p=>p.map(m=>m.id===meta.id?{...m,completada:n}:m));
   }
 
-  async function eliminar(id: string) {
-    if(!confirm('¿Eliminar esta meta?'))return;
-    await supabase.from('metas').delete().eq('id',id);
-    setMetas(p=>p.filter(m=>m.id!==id));
+  async function eliminar() {
+    if(!confirmMeta) return;
+    await supabase.from('metas').delete().eq('id',confirmMeta.id);
+    setMetas(p=>p.filter(m=>m.id!==confirmMeta.id));
+    setConfirmMeta(null);
   }
 
   function diasRestantes(fecha: string) {
@@ -141,7 +143,7 @@ export function Metas() {
 
       <div className={`flex flex-col gap-3 ${cargando ? 'hidden' : ''}`}>
         {filtradas.map(meta=>(
-          <div key={meta.id} className={`bg-gray-900/70 backdrop-blur-sm border rounded-xl p-5 transition-colors ${meta.completada?'border-gray-800 opacity-70':'border-gray-800 hover:border-gray-700'}`}>
+          <div key={meta.id} className={`${meta.completada?'':'card-lift'} bg-gray-900/70 backdrop-blur-sm border rounded-xl p-5 ${meta.completada?'border-gray-800 opacity-70':'border-gray-800 hover:border-gray-700'}`}>
             <div className="flex justify-between items-start gap-3">
               <div className="flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
@@ -153,7 +155,7 @@ export function Metas() {
               {canEdit && (
                 <div className="flex items-center gap-1.5 shrink-0">
                   <Btn variant="ghost" size="sm" onClick={()=>toggleCompletada(meta)}>{meta.completada?'↩':'✓'}</Btn>
-                  <Btn variant="danger" size="sm" onClick={()=>eliminar(meta.id)}>✕</Btn>
+                  <Btn variant="danger" size="sm" onClick={()=>setConfirmMeta(meta)}>✕</Btn>
                 </div>
               )}
             </div>
@@ -179,6 +181,14 @@ export function Metas() {
           </div>
         ))}
       </div>
+
+      <ConfirmDialog
+        open={!!confirmMeta}
+        title={`Eliminar meta "${confirmMeta?.titulo}"`}
+        message="Se eliminará esta meta permanentemente."
+        onConfirm={eliminar}
+        onCancel={()=>setConfirmMeta(null)}
+      />
     </div>
   );
 }

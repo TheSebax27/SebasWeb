@@ -23,7 +23,7 @@ export function Modulos() {
   const [editando,  setEditando]  = useState<string | null>(null);
   const [editForm,  setEditForm]  = useState<EditForm>({ nombre: '', descripcion: '' });
   const [guardando, setGuardando] = useState(false);
-  const [confirm,   setConfirm]   = useState<Modulo | null>(null);
+  const [confirmModulo, setConfirmModulo] = useState<Modulo | null>(null);
   const [eliminando,setEliminando]= useState(false);
 
   async function cargar(pag = pagina) {
@@ -71,11 +71,11 @@ export function Modulos() {
   }
 
   async function confirmarEliminacion() {
-    if (!confirm) return;
+    if (!confirmModulo) return;
     setEliminando(true);
-    await supabase.from('modulos').delete().eq('id', confirm.id);
+    await supabase.from('modulos').delete().eq('id', confirmModulo.id);
     setEliminando(false);
-    setConfirm(null);
+    setConfirmModulo(null);
     // Si eliminamos el último de la página, retroceder
     if (modulos.length === 1 && pagina > 0) {
       setPagina(p => p - 1);
@@ -112,7 +112,7 @@ export function Modulos() {
               <div
                 key={m.id}
                 onClick={() => editando !== m.id && navigate(`/tableros/${m.id}`)}
-                className={`group bg-gray-900/70 backdrop-blur-sm border border-gray-800 rounded-xl p-5 transition-all duration-200 ${editando === m.id ? '' : 'hover:border-gray-700 hover:bg-gray-900/80 cursor-pointer'}`}
+                className={`group bg-gray-900/70 backdrop-blur-sm border border-gray-800 rounded-xl p-5 transition-all duration-200 ${editando === m.id ? '' : 'card-lift hover:border-gray-700 hover:bg-gray-900/80 cursor-pointer'}`}
               >
                 {editando === m.id ? (
                   <div className="flex flex-col gap-3" onClick={e => e.stopPropagation()}>
@@ -158,7 +158,7 @@ export function Modulos() {
                             <Icon.Pencil className="w-3.5 h-3.5" />
                           </button>
                           <button
-                            onClick={e => { e.stopPropagation(); setConfirm(m); }}
+                            onClick={e => { e.stopPropagation(); setConfirmModulo(m); }}
                             className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-600 hover:text-rose-400 hover:bg-rose-950/40 transition-colors cursor-pointer"
                             title="Eliminar"
                           >
@@ -224,11 +224,11 @@ export function Modulos() {
       )}
 
       <ConfirmDialog
-        open={!!confirm}
-        title={`Eliminar "${confirm?.nombre}"`}
+        open={!!confirmModulo}
+        title={`Eliminar "${confirmModulo?.nombre}"`}
         message="Se eliminará el tablero y todas sus fotos permanentemente. Esta acción no se puede deshacer."
         onConfirm={confirmarEliminacion}
-        onCancel={() => setConfirm(null)}
+        onCancel={() => setConfirmModulo(null)}
         confirmLabel={eliminando ? 'Eliminando...' : 'Sí, eliminar'}
       />
     </div>

@@ -56,6 +56,7 @@ export function Finanzas() {
   const [errCat, setErrCat]  = useState<string|null>(null);
   const [confirmTx, setConfirmTx] = useState<Transaccion|null>(null);
   const [txDetalle, setTxDetalle] = useState<Transaccion|null>(null);
+  const [confirmCat, setConfirmCat] = useState<CategoriaFinanzas|null>(null);
 
   /* Préstamos */
   const [prestamos,    setPrestamos]    = useState<Prestamo[]>([]);
@@ -133,18 +134,22 @@ export function Finanzas() {
   function mesPrev() { if(mes===0){setMes(11);setAnio(a=>a-1);}else setMes(m=>m-1); }
   function mesSig()  { if(mes===11){setMes(0);setAnio(a=>a+1);}else setMes(m=>m+1); }
 
-  /* ── Stats ── */
-  const ingresos = txs.filter(t=>t.tipo==='ingreso').reduce((s,t)=>s+ +t.monto,0);
-  const gastos   = txs.filter(t=>t.tipo==='gasto').reduce((s,t)=>s+ +t.monto,0);
-  const balance  = ingresos - gastos;
+  /* ── Stats (memoizados: no se recalculan en cada tecleo de los forms) ── */
+  const { ingresos, gastos, balance } = useMemo(() => {
+    const ingresos = txs.filter(t=>t.tipo==='ingreso').reduce((s,t)=>s+ +t.monto,0);
+    const gastos   = txs.filter(t=>t.tipo==='gasto').reduce((s,t)=>s+ +t.monto,0);
+    return { ingresos, gastos, balance: ingresos - gastos };
+  }, [txs]);
 
-  const porCobrar = prestamos
-    .filter(p=>p.tipo==='prestado' && p.estado!=='saldado')
-    .reduce((s,p)=>s + (+p.monto - +p.monto_devuelto), 0);
-  const porPagar = prestamos
-    .filter(p=>p.tipo==='recibido' && p.estado!=='saldado')
-    .reduce((s,p)=>s + (+p.monto - +p.monto_devuelto), 0);
-  const prestamosActivos = prestamos.filter(p=>p.estado!=='saldado').length;
+  const { porCobrar, porPagar, prestamosActivos } = useMemo(() => ({
+    porCobrar: prestamos
+      .filter(p=>p.tipo==='prestado' && p.estado!=='saldado')
+      .reduce((s,p)=>s + (+p.monto - +p.monto_devuelto), 0),
+    porPagar: prestamos
+      .filter(p=>p.tipo==='recibido' && p.estado!=='saldado')
+      .reduce((s,p)=>s + (+p.monto - +p.monto_devuelto), 0),
+    prestamosActivos: prestamos.filter(p=>p.estado!=='saldado').length,
+  }), [prestamos]);
 
   /* ── Transacciones CRUD ── */
   async function crearTx() {
@@ -177,10 +182,11 @@ export function Finanzas() {
     setFormCat(CAT0);
   }
 
-  async function eliminarCat(id: string) {
-    if(!confirm('¿Eliminar esta categoría?'))return;
-    await supabase.from('categorias_finanzas').delete().eq('id',id);
-    setCats(p=>p.filter(c=>c.id!==id));
+  async function eliminarCat() {
+    if(!confirmCat) return;
+    await supabase.from('categorias_finanzas').delete().eq('id',confirmCat.id);
+    setCats(p=>p.filter(c=>c.id!==confirmCat.id));
+    setConfirmCat(null);
   }
 
   /* ── Préstamos CRUD ── */
@@ -382,7 +388,7 @@ export function Finanzas() {
     const estaDevolviendo = devolviendo === p.id;
 
     return (
-      <div className={`bg-gray-900/70 backdrop-blur-sm border rounded-xl overflow-hidden transition-colors ${seleccionado ? (color==='emerald'?'border-emerald-700':'border-rose-700') : 'border-gray-800'}`}>
+      <div className={`card-lift bg-gray-900/70 backdrop-blur-sm border rounded-xl overflow-hidden ${seleccionado ? (color==='emerald'?'border-emerald-700':'border-rose-700') : 'border-gray-800'}`}>
         {/* Cabecera */}
         <div className="px-4 py-3 flex items-start gap-3">
           <button
@@ -547,7 +553,7 @@ export function Finanzas() {
                     <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${c.tipo==='ingreso'?'bg-emerald-950 text-emerald-400':c.tipo==='gasto'?'bg-rose-950 text-rose-400':'bg-gray-700 text-gray-400'}`}>
                       {c.tipo}
                     </span>
-                    <Btn variant="danger" size="sm" onClick={()=>eliminarCat(c.id)}>✕</Btn>
+                    <Btn variant="danger" size="sm" onClick={()=>setConfirmCat(c)}>✕</Btn>
                   </div>
                 ))}
               </div>
@@ -1018,7 +1024,7 @@ export function Finanzas() {
                 const pagando  = pagandoCr === cr.id;
 
                 return (
-                  <div key={cr.id} className={`bg-gray-900/70 backdrop-blur-sm border rounded-xl overflow-hidden ${vencido?'border-rose-900':urgente?'border-amber-900/70':'border-gray-800'}`}>
+                  <div key={cr.id} className={`card-lift bg-gray-900/70 backdrop-blur-sm border rounded-xl overflow-hidden ${vencido?'border-rose-900':urgente?'border-amber-900/70':'border-gray-800'}`}>
                     <div className="px-4 pt-4 pb-3 flex items-start gap-3">
                       <div className={`w-9 h-9 rounded-full flex items-center justify-center text-base shrink-0 ${vencido?'bg-rose-950/60 border border-rose-900':urgente?'bg-amber-950/60 border border-amber-900':'bg-gray-800 border border-gray-700'}`}>
                         {cr.tipo==='tarjeta'?'💳':cr.tipo==='hipoteca'?'🏠':cr.tipo==='vehiculo'?'🚗':'🏦'}
@@ -1198,6 +1204,13 @@ export function Finanzas() {
         message="Se eliminará el crédito permanentemente. Los movimientos ya registrados en el historial NO se eliminan."
         onConfirm={eliminarCredito}
         onCancel={()=>setConfirmCr(null)}
+      />
+      <ConfirmDialog
+        open={!!confirmCat}
+        title={`Eliminar categoría "${confirmCat?.nombre}"`}
+        message="Se eliminará la categoría permanentemente."
+        onConfirm={eliminarCat}
+        onCancel={()=>setConfirmCat(null)}
       />
     </div>
   );

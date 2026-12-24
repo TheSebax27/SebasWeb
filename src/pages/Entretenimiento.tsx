@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
 import { supabase } from '../supabaseClient';
 import { compressImage } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
@@ -67,7 +67,7 @@ interface CardProps {
   onRenombrar: (item: EntretenimientoItem, nuevoTitulo: string) => void;
 }
 
-function ItemCard({ item, esAdmin, subiendoPortadaId, onEliminar, onCambiarPortada, onEstado, onRating, onRenombrar }: CardProps) {
+const ItemCard = memo(function ItemCard({ item, esAdmin, subiendoPortadaId, onEliminar, onCambiarPortada, onEstado, onRating, onRenombrar }: CardProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [editandoTitulo, setEditandoTitulo] = useState(false);
   const [tituloEdit, setTituloEdit] = useState('');
@@ -86,11 +86,11 @@ function ItemCard({ item, esAdmin, subiendoPortadaId, onEliminar, onCambiarPorta
   }
 
   return (
-    <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-gray-700 rounded-xl overflow-hidden flex flex-col group transition-colors">
+    <div className="card-lift bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-gray-700 rounded-xl overflow-hidden flex flex-col group">
       {/* Portada */}
-      <div className="relative" style={{ aspectRatio: '2/3' }}>
+      <div className="relative overflow-hidden" style={{ aspectRatio: '2/3' }}>
         {item.url_portada ? (
-          <LazyImage src={item.url_portada} alt={item.titulo} className="w-full h-full object-cover" wrapperClassName="w-full h-full" />
+          <LazyImage src={item.url_portada} alt={item.titulo} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" wrapperClassName="w-full h-full" />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center bg-gray-900/60 gap-2">
             <span className="text-4xl opacity-20">{TIPOS.find(t => t.valor === item.tipo)?.emoji}</span>
@@ -183,7 +183,7 @@ function ItemCard({ item, esAdmin, subiendoPortadaId, onEliminar, onCambiarPorta
       </div>
     </div>
   );
-}
+});
 
 interface SeccionProps {
   tipo: typeof TIPOS[number];
@@ -225,7 +225,7 @@ export function Entretenimiento() {
   const portadaRef                    = useRef<HTMLInputElement>(null);
   const [guardando, setGuardando]     = useState(false);
   const [error, setError]             = useState<string | null>(null);
-  const [confirm, setConfirm]         = useState<EntretenimientoItem | null>(null);
+  const [confirmItem, setConfirmItem] = useState<EntretenimientoItem | null>(null);
   const [subiendoPortadaId, setSubiendoPortadaId] = useState<string | null>(null);
 
   async function cargar() {
@@ -238,13 +238,12 @@ export function Entretenimiento() {
   }
   useEffect(() => { cargar(); }, []);
 
-  function filtrarYOrdenar(lista: EntretenimientoItem[]) {
-    let r = estadoF === 'todos' ? lista : lista.filter(i => i.estado === estadoF);
-    if (orden === 'rating')  r = [...r].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
-    if (orden === 'alfa')    r = [...r].sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
+  const filtrados = useMemo(() => {
+    let r = estadoF === 'todos' ? items : items.filter(i => i.estado === estadoF);
+    if (orden === 'rating') r = [...r].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
+    if (orden === 'alfa')   r = [...r].sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
     return r;
-  }
-  const filtrados = filtrarYOrdenar(items);
+  }, [items, estadoF, orden]);
 
   async function guardar() {
     if (!form.titulo.trim()) { setError('El título es obligatorio'); return; }
@@ -285,50 +284,55 @@ export function Entretenimiento() {
     cargar();
   }
 
-  async function actualizarEstado(item: EntretenimientoItem, estado: EstadoEntretenimiento) {
+  const actualizarEstado = useCallback(async (item: EntretenimientoItem, estado: EstadoEntretenimiento) => {
     const fecha_finalizado = estado === 'visto' && !item.fecha_finalizado
       ? new Date().toISOString().slice(0, 10) : item.fecha_finalizado;
     await supabase.from('entretenimiento').update({ estado, fecha_finalizado }).eq('id', item.id);
     setItems(p => p.map(i => i.id === item.id ? { ...i, estado, fecha_finalizado } : i));
-  }
+  }, []);
 
-  async function actualizarRating(item: EntretenimientoItem, rating: number) {
+  const actualizarRating = useCallback(async (item: EntretenimientoItem, rating: number) => {
     await supabase.from('entretenimiento').update({ rating }).eq('id', item.id);
     setItems(p => p.map(i => i.id === item.id ? { ...i, rating } : i));
-  }
+  }, []);
 
-  async function actualizarTitulo(item: EntretenimientoItem, titulo: string) {
+  const actualizarTitulo = useCallback(async (item: EntretenimientoItem, titulo: string) => {
     await supabase.from('entretenimiento').update({ titulo }).eq('id', item.id);
     setItems(p => p.map(i => i.id === item.id ? { ...i, titulo } : i));
-  }
+  }, []);
 
   async function eliminar() {
-    if (!confirm) return;
-    if (confirm.drive_file_id) {
+    if (!confirmItem) return;
+    if (confirmItem.drive_file_id) {
       const { data: { session } } = await supabase.auth.getSession();
       if (session) {
         fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/eliminar-portada-entretenimiento`, {
           method: 'POST',
           headers: { Authorization: `Bearer ${session.access_token}`, apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ item_id: confirm.id }),
+          body: JSON.stringify({ item_id: confirmItem.id }),
         }).catch(() => {});
       }
     }
-    await supabase.from('entretenimiento').delete().eq('id', confirm.id);
-    setConfirm(null);
+    await supabase.from('entretenimiento').delete().eq('id', confirmItem.id);
+    setConfirmItem(null);
     cargar();
   }
 
-  const stats = TIPOS.map(t => ({ ...t, count: items.filter(i => i.tipo === t.valor).length }));
+  const stats = useMemo(
+    () => TIPOS.map(t => ({ ...t, count: items.filter(i => i.tipo === t.valor).length })),
+    [items],
+  );
 
-  const cardProps: Omit<CardProps, 'item'> = {
+  const onCambiarPortada = useCallback((id: string, file: File, tipo: string) => cambiarPortadaCard(id, file, tipo), []);
+
+  const cardProps: Omit<CardProps, 'item'> = useMemo(() => ({
     esAdmin, subiendoPortadaId,
-    onEliminar: setConfirm,
-    onCambiarPortada: (id, file, tipo) => cambiarPortadaCard(id, file, tipo),
+    onEliminar: setConfirmItem,
+    onCambiarPortada,
     onEstado: actualizarEstado,
     onRating: actualizarRating,
     onRenombrar: actualizarTitulo,
-  };
+  }), [esAdmin, subiendoPortadaId, onCambiarPortada, actualizarEstado, actualizarRating, actualizarTitulo]);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
@@ -441,11 +445,11 @@ export function Entretenimiento() {
       )}
 
       <ConfirmDialog
-        open={!!confirm}
-        title={`Eliminar "${confirm?.titulo}"`}
+        open={!!confirmItem}
+        title={`Eliminar "${confirmItem?.titulo}"`}
         message="Se eliminará este ítem y su portada de Drive permanentemente."
         onConfirm={eliminar}
-        onCancel={() => setConfirm(null)}
+        onCancel={() => setConfirmItem(null)}
       />
     </div>
   );

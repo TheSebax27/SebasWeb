@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { Rutina, DiaRutina, EjercicioRutina } from '../types';
-import { PageHeader, Btn, Field, EmptyState, inputCls } from '../components/UI';
+import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, inputCls } from '../components/UI';
 
 /* ── Conversiones ── */
 const KG_TO_LBS = 2.20462;
@@ -51,6 +51,8 @@ export function Gym() {
   const [guardando, setGuardando] = useState(false);
   const [editId, setEditId]     = useState<string | null>(null);
   const [editData, setEditData] = useState(FE);
+  type ConfirmTarget = { kind: 'rutina' | 'dia' | 'ej'; id: string; nombre: string };
+  const [confirmDel, setConfirmDel] = useState<ConfirmTarget | null>(null);
 
   async function cargarRutinas() {
     try {
@@ -89,7 +91,6 @@ export function Gym() {
   }
 
   async function eliminarRutina(id: string) {
-    if (!confirm('¿Eliminar esta rutina y todos sus días y ejercicios?')) return;
     await supabase.from('rutinas').delete().eq('id', id);
     setRutinas(p => p.filter(r => r.id !== id));
     if (rutinaSelId === id) { setRutinaSelId(null); setDias([]); setEjercicios([]); }
@@ -106,7 +107,6 @@ export function Gym() {
   }
 
   async function eliminarDia(id: string) {
-    if (!confirm('¿Eliminar este día?')) return;
     await supabase.from('dias_rutina').delete().eq('id', id);
     const nuevos = dias.filter(d => d.id !== id); setDias(nuevos);
     if (diaSelId === id) { const p = nuevos[0]?.id ?? null; setDiaSelId(p); if (p) cargarEjs(p); else setEjercicios([]); }
@@ -132,6 +132,15 @@ export function Gym() {
   async function eliminarEj(id: string) {
     await supabase.from('ejercicios_rutina').delete().eq('id', id);
     setEjercicios(p => p.filter(e => e.id !== id));
+  }
+
+  async function confirmarEliminar() {
+    if (!confirmDel) return;
+    const { kind, id } = confirmDel;
+    setConfirmDel(null);
+    if (kind === 'rutina') await eliminarRutina(id);
+    else if (kind === 'dia') await eliminarDia(id);
+    else await eliminarEj(id);
   }
 
   function iniciarEdit(ej: EjercicioRutina) {
@@ -227,7 +236,7 @@ export function Gym() {
         {rutinas.map(r => {
           const sel = r.id === rutinaSelId;
           return (
-            <div key={r.id} className={`bg-gray-900/70 backdrop-blur-sm rounded-xl border transition-colors duration-200 overflow-hidden ${sel ? 'border-emerald-900' : 'border-gray-800'}`}>
+            <div key={r.id} className={`${sel ? '' : 'card-lift'} bg-gray-900/70 backdrop-blur-sm rounded-xl border overflow-hidden ${sel ? 'border-emerald-900' : 'border-gray-800'}`}>
               {/* Rutina header */}
               <div className="flex items-center px-5 py-4 cursor-pointer hover:bg-gray-800/50 transition-colors gap-3" onClick={() => selRutina(r.id)}>
                 <span className="text-xs text-gray-600">{sel ? '▾' : '▸'}</span>
@@ -235,7 +244,7 @@ export function Gym() {
                   <span className="text-sm font-semibold text-gray-100">{r.nombre}</span>
                   {r.descripcion && <span className="ml-2 text-xs text-gray-500">{r.descripcion}</span>}
                 </div>
-                {canEdit && <Btn variant="danger" size="sm" onClick={e => { e.stopPropagation(); eliminarRutina(r.id); }}>✕</Btn>}
+                {canEdit && <Btn variant="danger" size="sm" onClick={e => { e.stopPropagation(); setConfirmDel({ kind: 'rutina', id: r.id, nombre: r.nombre }); }}>✕</Btn>}
               </div>
 
               {sel && (
@@ -267,7 +276,7 @@ export function Gym() {
                   {diaSelId && dias.length > 0 && (
                     <div className="flex justify-between items-center">
                       <span className="text-xs font-semibold text-gray-500 uppercase tracking-wider">{dias.find(d => d.id === diaSelId)?.nombre}</span>
-                      {canEdit && <Btn variant="danger" size="sm" onClick={() => eliminarDia(diaSelId)}>Eliminar día</Btn>}
+                      {canEdit && <Btn variant="danger" size="sm" onClick={() => setConfirmDel({ kind: 'dia', id: diaSelId, nombre: dias.find(d => d.id === diaSelId)?.nombre ?? '' })}>Eliminar día</Btn>}
                     </div>
                   )}
 
@@ -322,7 +331,7 @@ export function Gym() {
                                   </div>
                                 </div>
                                 {canEdit && <Btn variant="ghost" size="sm" onClick={() => iniciarEdit(ej)}>Editar</Btn>}
-                                {canEdit && <Btn variant="danger" size="sm" onClick={() => eliminarEj(ej.id)}>✕</Btn>}
+                                {canEdit && <Btn variant="danger" size="sm" onClick={() => setConfirmDel({ kind: 'ej', id: ej.id, nombre: ej.nombre })}>✕</Btn>}
                               </div>
                             )}
                           </div>
@@ -367,6 +376,14 @@ export function Gym() {
           );
         })}
       </div>
+
+      <ConfirmDialog
+        open={!!confirmDel}
+        title={confirmDel?.kind === 'rutina' ? `Eliminar rutina "${confirmDel?.nombre}"` : confirmDel?.kind === 'dia' ? `Eliminar día "${confirmDel?.nombre}"` : `Eliminar ejercicio "${confirmDel?.nombre}"`}
+        message={confirmDel?.kind === 'rutina' ? 'Se eliminará la rutina junto con todos sus días y ejercicios.' : confirmDel?.kind === 'dia' ? 'Se eliminará el día y todos sus ejercicios.' : 'Se eliminará este ejercicio.'}
+        onConfirm={confirmarEliminar}
+        onCancel={() => setConfirmDel(null)}
+      />
     </div>
   );
 }
