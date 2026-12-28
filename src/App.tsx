@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
+import { CapturaRapida } from './components/CapturaRapida';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -42,9 +43,10 @@ function Layout({ children }: { children: React.ReactNode }) {
         <div className="drift-slower absolute top-1/2 -right-20 w-[28rem] h-[28rem] bg-emerald-500/[0.03] rounded-full blur-3xl" />
       </div>
       <Navbar />
-      <main className="relative z-10">
+      <main className="relative z-10 pb-20">
         <Suspense fallback={<PageFallback />}>{children}</Suspense>
       </main>
+      <CapturaRapida />
     </>
   );
 }

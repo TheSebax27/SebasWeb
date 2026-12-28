@@ -34,6 +34,8 @@ src/
     Navbar.tsx               # Nav responsive: links desktop, hamburguesa + dropdown de usuario en mobile
     ProtectedRoute.tsx       # Guard de rutas por rol y/o por sección (permisos)
     UI.tsx                   # Librería de componentes compartidos (ver arriba)
+    CapturaRapida.tsx        # Botón "+" global (atajo N): gasto/ingreso, nota o avance de meta según permisos
+  lib/cambios.ts             # avisarCambio()/useAlCambiar(): recarga la página abierta tras una captura
   pages/
     Login.tsx                # Página de login
     Dashboard.tsx            # Home — resumen por sección con accesos directos (según permisos)

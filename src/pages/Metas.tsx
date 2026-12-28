@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
+import { useAlCambiar } from '../lib/cambios';
 import { Meta } from '../types';
 import { PageHeader, Btn, Field, StatTile, EmptyState, ConfirmDialog, Skeleton, inputCls, textareaCls } from '../components/UI';
 
@@ -45,6 +46,7 @@ export function Metas() {
     }
   }
   useEffect(() => { cargar(); }, []);
+  useAlCambiar('metas', cargar);
 
   const filtradas = metas.filter(m=>filtro==='activas'?!m.completada:filtro==='completadas'?m.completada:true);
 

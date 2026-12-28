@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
+import { useAlCambiar } from '../lib/cambios';
 import { Icon, Skeleton } from '../components/UI';
 
 /* ── Tipos ─────────────────────────────────────────────── */
@@ -88,6 +89,9 @@ export function Dashboard() {
   const verGaleria         = tieneAcceso('galeria');
 
   useEffect(() => { cargar(); }, []);
+  useAlCambiar('transacciones', cargar);
+  useAlCambiar('notas', cargar);
+  useAlCambiar('metas', cargar);
 
   async function cargar() {
     try {

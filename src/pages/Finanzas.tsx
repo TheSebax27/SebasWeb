@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useAuth } from '../context/AuthContext';
+import { useAlCambiar } from '../lib/cambios';
+import { fechaLocal } from '../lib/utils';
 import { supabase } from '../supabaseClient';
 import { Transaccion, CategoriaFinanzas, TipoTransaccion, Prestamo, TipoPrestamo, EstadoPrestamo, Credito, TipoCredito } from '../types';
 import { PageHeader, Btn, Field, StatTile, EmptyState, ConfirmDialog, Icon, Skeleton, inputCls, selectCls } from '../components/UI';
@@ -11,7 +13,7 @@ function primerDia(y: number, m: number) { return `${y}-${String(m+1).padStart(2
 function ultimoDia(y: number, m: number) { return new Date(y, m+1, 0).toISOString().slice(0,10); }
 function fmt(n: number) { return n.toLocaleString('es', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
 function fmtFecha(iso: string) { const [y,m,d]=iso.split('-'); return `${d} ${MESES[+m-1].slice(0,3)} ${y}`; }
-function hoyIso() { return new Date().toISOString().slice(0,10); }
+function hoyIso() { return fechaLocal(); }
 
 const TX0  = { tipo: 'gasto' as TipoTransaccion, categoria_id: '', monto: '', descripcion: '', fecha: hoyIso() };
 const CAT0 = { nombre: '', tipo: 'gasto' as 'ingreso'|'gasto'|'ambos', emoji: '' };
@@ -130,6 +132,7 @@ export function Finanzas() {
 
   useEffect(() => { cargarCats(); cargarPrestamos(); cargarCreditos(); }, []);
   useEffect(() => { cargarTxs(modoGeneral); }, [anio, mes, modoGeneral]);
+  useAlCambiar('transacciones', () => cargarTxs());
 
   function mesPrev() { if(mes===0){setMes(11);setAnio(a=>a-1);}else setMes(m=>m-1); }
   function mesSig()  { if(mes===11){setMes(0);setAnio(a=>a+1);}else setMes(m=>m+1); }

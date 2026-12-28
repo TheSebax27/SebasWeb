@@ -5,6 +5,11 @@ export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));
 }
 
+/** YYYY-MM-DD en hora local: toISOString() daría el día siguiente por la noche en América. */
+export function fechaLocal(d = new Date()) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 /**
  * Redimensiona y comprime una imagen antes de subir.
  * maxDim: lado máximo en px. quality: 0–1 para JPEG.

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
 import { supabase } from '../supabaseClient';
-import { compressImage } from '../lib/utils';
+import { compressImage, fechaLocal } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { EntretenimientoItem, TipoEntretenimiento, EstadoEntretenimiento } from '../types';
 import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, StatTile, Icon, LazyImage, Skeleton, inputCls, textareaCls, selectCls } from '../components/UI';
@@ -252,7 +252,7 @@ export function Entretenimiento() {
       titulo: form.titulo.trim(), tipo: form.tipo, estado: form.estado,
       rating: form.rating, notas: form.notas.trim() || null,
       plataforma: form.plataforma || null,
-      fecha_finalizado: form.estado === 'visto' ? new Date().toISOString().slice(0, 10) : null,
+      fecha_finalizado: form.estado === 'visto' ? fechaLocal() : null,
     }).select().single();
     if (err) { setError(err.message); setGuardando(false); return; }
     if (portadaFile && nuevo) await subirPortada(nuevo.id, portadaFile, form.tipo);
@@ -286,7 +286,7 @@ export function Entretenimiento() {
 
   const actualizarEstado = useCallback(async (item: EntretenimientoItem, estado: EstadoEntretenimiento) => {
     const fecha_finalizado = estado === 'visto' && !item.fecha_finalizado
-      ? new Date().toISOString().slice(0, 10) : item.fecha_finalizado;
+      ? fechaLocal() : item.fecha_finalizado;
     await supabase.from('entretenimiento').update({ estado, fecha_finalizado }).eq('id', item.id);
     setItems(p => p.map(i => i.id === item.id ? { ...i, estado, fecha_finalizado } : i));
   }, []);

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { supabase } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
+import { useAlCambiar } from '../lib/cambios';
 import { Nota } from '../types';
 import { PageHeader, Btn, EmptyState, ConfirmDialog, Skeleton } from '../components/UI';
 
@@ -40,6 +41,7 @@ export function Notas() {
     }
   }
   useEffect(() => { cargar(); }, []);
+  useAlCambiar('notas', cargar);
   useEffect(() => { if(editando) tituloRef.current?.focus(); }, [editando?.id]);
 
   async function guardar() {
