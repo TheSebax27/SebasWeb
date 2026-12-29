@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import Navbar from './components/Navbar';
 import { CapturaRapida } from './components/CapturaRapida';
+import { VigiaAlertas } from './components/VigiaAlertas';
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -49,6 +50,7 @@ function Layout({ children }: { children: React.ReactNode }) {
         <Suspense fallback={<PageFallback />}>{children}</Suspense>
       </main>
       <CapturaRapida />
+      <VigiaAlertas />
     </>
   );
 }

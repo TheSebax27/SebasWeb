@@ -4,7 +4,7 @@ import { useAuth } from '../context/AuthContext';
 import { useAlCambiar } from '../lib/cambios';
 import { supabase } from '../supabaseClient';
 import { fechaLocal } from '../lib/utils';
-import { Icon } from './UI';
+import { Icon, Logo } from './UI';
 import { PermisosUsuario } from '../types';
 import { Bell, ChevronDown, Clapperboard, CircleDollarSign, Dumbbell, Folder, LineChart, Menu, Music, Settings, SquarePen, Target, Users, X, type LucideIcon } from 'lucide-react';
 
@@ -95,7 +95,7 @@ export default function Navbar() {
         <div className="flex items-center gap-2 h-16 px-3 sm:px-4">
 
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
-            <span className="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center text-gray-50 shadow-[0_0_16px_-4px_rgba(225,29,66,0.9)]"><Icon.Sparkle className="w-4 h-4" /></span>
+            <Logo className="w-9 h-9" />
             <span className="font-brand text-lg font-semibold tracking-tight text-gray-50">Sebas<span className="text-emerald-400">Web</span></span>
           </Link>
 

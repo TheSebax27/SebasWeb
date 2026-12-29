@@ -6,7 +6,10 @@ import { calcularPosiciones, clavePar, type Posicion } from '../lib/inversiones'
 import { fechaLocal } from '../lib/utils';
 import { Radar } from '../components/Radar';
 import { Cambio } from '../components/Cambio';
-import { usePreciosVivos, SIN_PRECIO, type Vivo } from '../lib/mercado';
+import { SIN_PRECIO, type Vivo } from '../lib/mercado';
+import { useMercado } from '../lib/serie';
+import { Alertas } from '../components/Alertas';
+import { leerMargen } from '../components/Grafico';
 import { PageHeader, Btn, Field, Badge, EmptyState, ConfirmDialog, Skeleton, inputCls, selectCls } from '../components/UI';
 
 const ACTIVOS = ['USD', 'USDC', 'EUR', 'EURC', 'GBP'];
@@ -22,14 +25,21 @@ const conSigno = (n: number, dec = 2) => `${n > 0 ? '+' : ''}${num(n, dec)}`;
 const color = (n: number) => (n > 0 ? 'text-sage-400' : n < 0 ? 'text-rose-400' : 'text-gray-400');
 const positivoONull = (v: string) => (parseFloat(v) > 0 ? parseFloat(v) : null);
 
+// Las monedas estables se miran junto a su moneda de referencia.
+const EQUIVALE: Record<string, string> = { USDC: 'USD', EURC: 'EUR' };
+const base = (activo: string) => EQUIVALE[activo] ?? activo;
+
+const PESTANAS = [['ahora', 'Ahora'], ['operaciones', 'Mis operaciones'], ['convertidor', 'Convertidor'], ['analisis', 'Análisis']] as const;
+type Pestana = (typeof PESTANAS)[number][0];
+
 /** Precio de venta estimado: el mercado en vivo menos la mitad de tu diferencia compra/venta de ARQ.
     Sin precio en vivo usa el último que anotaste. */
-function precioDeVenta(vivo: Vivo, datos?: ActivoInversion) {
+function precioDeVenta(vivo: Vivo, par: string, datos?: ActivoInversion) {
   const venta = datos?.precio_venta != null ? Number(datos.precio_venta) : null;
   const compra = datos?.precio_compra != null ? Number(datos.precio_compra) : null;
   const conMargen = venta !== null && compra !== null && compra >= venta;
   if (vivo.precio === null) return venta;
-  return conMargen ? vivo.precio * (2 * venta / (compra + venta)) : vivo.precio;
+  return vivo.precio * (conMargen ? 2 * venta / (compra + venta) : leerMargen(par).venta);
 }
 
 function Dato({ label, valor, cls = 'text-gray-100' }: { label: string; valor: string; cls?: string }) {
@@ -54,15 +64,15 @@ function TarjetaPosicion({ pos, datos, vivo, peso, canEdit, onGuardado }: {
   const [abierto, setAbierto] = useState(false);
   const [f, setF] = useState(inicial);
   const [simular, setSimular] = useState('');
+  const [meta, setMeta] = useState('2');
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const promedio = pos.cantidad > 0 ? pos.costo / pos.cantidad : null;
   const venta = datos?.precio_venta != null ? Number(datos.precio_venta) : null;
   const compra = datos?.precio_compra != null ? Number(datos.precio_compra) : null;
-  const estimado = precioDeVenta(vivo, datos);
+  const estimado = precioDeVenta(vivo, clavePar(pos.activo, pos.moneda), datos);
   const sinRealizar = estimado !== null && pos.cantidad > 0 ? pos.cantidad * estimado - pos.costo : null;
-  const spread = venta !== null && compra !== null && compra >= venta ? ((compra - venta) / compra) * 100 : null;
   const sim = positivoONull(simular);
 
   async function guardar() {
@@ -111,14 +121,24 @@ function TarjetaPosicion({ pos, datos, vivo, peso, canEdit, onGuardado }: {
       </div>
 
       {promedio !== null && (
-        <p className="text-xs text-gray-500 leading-relaxed">
-          No pierdes si vendes a {num(promedio, 4)} {pos.moneda} o más (sin contar la comisión de la venta).
-          {spread !== null && ` Diferencia compra/venta anotada: ${num(spread)}%.`}
-          {vivo.precio !== null && (spread !== null
-            ? ` Venta estimada en vivo: ${num(estimado!)}.`
-            : ' Calculado al precio medio de mercado; anota abajo los precios de ARQ para afinarlo.')}
-          {datos && spread !== null && ` Precios de ARQ anotados el ${new Date(datos.actualizado_en).toLocaleDateString('es', { day: 'numeric', month: 'short' })}.`}
-        </p>
+        <div className="rounded-lg border border-emerald-900 bg-emerald-950/30 p-4 flex flex-col gap-2">
+          <div className="text-[10px] font-semibold tracking-[0.16em] uppercase text-gray-400">Precio mínimo para vender sin perder</div>
+          <div className="text-2xl font-bold text-gray-50 tabular-nums">{num(promedio, 2)} {pos.moneda}</div>
+          {estimado !== null && (
+            <p className={`text-xs ${estimado >= promedio ? 'text-sage-400' : 'text-rose-400'}`}>
+              Hoy venderías cerca de {num(estimado)}: {estimado >= promedio
+                ? `ya estás ${num((estimado / promedio - 1) * 100)}% por encima.`
+                : `falta que suba ${num((promedio / estimado - 1) * 100)}%.`}
+            </p>
+          )}
+          <label className="flex items-center gap-2 flex-wrap text-xs text-gray-400">
+            Para ganar
+            <input type="number" step="any" min="0" value={meta} onChange={e => setMeta(e.target.value)} aria-label="Ganancia deseada en porcentaje"
+              className="w-16 bg-gray-950/60 border border-gray-700 rounded-md px-2 py-1 text-gray-100" />
+            % vende a <strong className="text-gray-100 tabular-nums">{num(promedio * (1 + (parseFloat(meta) || 0) / 100), 2)}</strong>
+          </label>
+          <p className="text-[11px] text-gray-500">Es el precio de venta que debe mostrar ARQ. Si la venta cobra comisión aparte, súmala.</p>
+        </div>
       )}
 
       <button onClick={() => { if (!abierto) setF(inicial()); setAbierto(a => !a); }}
@@ -167,6 +187,7 @@ export function Inversiones() {
   const [guardando, setGuardando] = useState(false);
   const [errorForm, setErrorForm] = useState<string | null>(null);
   const [borrar, setBorrar] = useState<Operacion | null>(null);
+  const [pestana, setPestana] = useState<Pestana>('ahora');
 
   async function cargar() {
     try {
@@ -184,12 +205,13 @@ export function Inversiones() {
   useEffect(() => { cargar(); }, []);
 
   const posiciones = calcularPosiciones(ops);
+  const agrupadas = calcularPosiciones(ops.map(o => ({ ...o, activo: base(o.activo) })));
   const datosDe = (p: Posicion) => activos.find(a => clavePar(a.activo, a.moneda) === clavePar(p.activo, p.moneda));
   // Los totales nunca mezclan monedas distintas.
   const monedas = [...new Set(posiciones.map(p => p.moneda))];
-  const vivos = usePreciosVivos(posiciones.filter(p => p.cantidad > 0).map(p => clavePar(p.activo, p.moneda)));
+  const vivos = useMercado(posiciones.filter(p => p.cantidad > 0).map(p => clavePar(p.activo, p.moneda)));
   const vivoDe = (p: Posicion) => vivos[clavePar(p.activo, p.moneda)] ?? SIN_PRECIO;
-  const ventaDe = (p: Posicion) => precioDeVenta(vivoDe(p), datosDe(p));
+  const ventaDe = (p: Posicion) => precioDeVenta(vivoDe(p), clavePar(p.activo, p.moneda), datosDe(p));
 
   const disponible = posiciones.find(p => p.activo === form.activo && p.moneda === form.moneda)?.cantidad ?? 0;
   const total = (parseFloat(form.cantidad) || 0) * (parseFloat(form.precio) || 0)
@@ -231,25 +253,45 @@ export function Inversiones() {
 
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
-      <PageHeader num="08 / INVERSIONES" title="Inversiones" sub="Compra y venta de divisas, resultados y reglas"
-        actions={canEdit && <Btn variant="primary" size="sm" onClick={() => { setMostrar(m => !m); setForm(formNuevo()); setErrorForm(null); }}>{mostrarForm ? 'Cancelar' : '+ Operación'}</Btn>}
+      <PageHeader num="08 / INVERSIONES" title="Inversiones" sub="Señales en vivo, tus operaciones y conversión de divisas"
+        actions={canEdit && <Btn variant="primary" size="sm" onClick={() => { setPestana('operaciones'); setMostrar(m => pestana !== 'operaciones' || !m); setForm(formNuevo()); setErrorForm(null); }}>{mostrarForm && pestana === 'operaciones' ? 'Cancelar' : '+ Operación'}</Btn>}
       />
 
       {errorCarga && <p className="text-xs text-rose-400 mb-6">No se pudo completar: {errorCarga}</p>}
 
-      <Cambio />
+      <div role="tablist" className="flex gap-1 p-1 mb-6 rounded-xl bg-gray-900/70 border border-gray-800 overflow-x-auto scrollbar-none">
+        {PESTANAS.map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={pestana === k} onClick={() => setPestana(k)}
+            className={`flex-1 whitespace-nowrap rounded-lg px-3 py-2 text-xs font-semibold cursor-pointer transition-colors ${pestana === k ? 'bg-emerald-500 text-gray-50' : 'text-gray-400 hover:text-gray-100'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
 
-      <Radar activos={ACTIVOS} monedas={MONEDAS} posicionDe={(activo, moneda) => {
-        const p = posiciones.find(x => x.activo === activo && x.moneda === moneda);
-        if (!p) return null;
-        const d = datosDe(p);
-        return {
-          cantidad: p.cantidad, costo: p.costo,
-          objetivo: d?.objetivo != null ? Number(d.objetivo) : null,
-          limite: d?.limite != null ? Number(d.limite) : null,
-        };
-      }} />
+      {pestana === 'convertidor' && <Cambio />}
 
+      {/* Se mantiene montado para no perder la divisa elegida al cambiar de pestaña */}
+      <div className={pestana === 'ahora' || pestana === 'analisis' ? '' : 'hidden'}>
+        <Radar activos={ACTIVOS} monedas={MONEDAS} vista={pestana === 'analisis' ? 'analisis' : 'ahora'}
+          operacionesDe={(activo, moneda) => ops
+            .filter(o => base(o.activo) === base(activo) && o.moneda === moneda)
+            .map(o => ({ fecha: o.fecha, tipo: o.tipo, precio: Number(o.precio) }))}
+          posicionDe={(activo, moneda) => {
+            const p = agrupadas.find(x => x.activo === base(activo) && x.moneda === moneda);
+            if (!p) return null;
+            const d = activos.find(x => base(x.activo) === base(activo) && x.moneda === moneda);
+            return {
+              cantidad: p.cantidad, costo: p.costo,
+              objetivo: d?.objetivo != null ? Number(d.objetivo) : null,
+              limite: d?.limite != null ? Number(d.limite) : null,
+            };
+          }} />
+      </div>
+
+      {pestana === 'ahora' && <Alertas activos={ACTIVOS} monedas={MONEDAS} />}
+
+      {pestana === 'operaciones' && (
+        <>
       {mostrarForm && (
         <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-800 rounded-xl p-5 mb-6 flex flex-col gap-4">
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
@@ -352,6 +394,9 @@ export function Inversiones() {
             ))}
           </div>
         </section>
+      )}
+
+        </>
       )}
 
       <p className="mt-8 text-[11px] text-gray-600 leading-relaxed">

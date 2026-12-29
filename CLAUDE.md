@@ -36,6 +36,9 @@ src/
     CapturaRapida.tsx        # Botón "+" global (atajo N): gasto/ingreso, nota o avance de meta según permisos
     Radar.tsx                # Panel en vivo de Inversiones: señales, rangos y aciertos pasados
     Grafico.tsx              # Gráfico 1D-5A y precios Comprar/Vender estimados (dentro del Radar)
+    SenalViva.tsx            # Tarjeta en vivo: comprar, vender o neutro, con mensajes
+    Alertas.tsx              # Alertas de precio (localStorage, por usuario)
+    VigiaAlertas.tsx         # Las revisa en toda la app mientras esté abierta
     Cambio.tsx               # Tasas en vivo y convertidor de divisas (Inversiones)
   lib/cambios.ts             # avisarCambio()/useAlCambiar(): recarga la página abierta tras una captura
   lib/inversiones.ts         # Costo promedio y ganancia realizada/no realizada
@@ -317,4 +320,5 @@ Si es una instalación nueva, ejecutar en orden en el SQL Editor:
 - Costo promedio ponderado; los totales nunca mezclan monedas
 - Precio en vivo de Coinbase cada 10 s (solo con la página abierta); la venta se estima restando la mitad del margen de ARQ que el usuario anota
 - Gráfico e historial del Radar: `api/serie.js` (función de Vercel, Yahoo Finance no oficial); si falla, usa Coinbase + exchange-api. No funciona con `npm run dev`
+- Análisis del Radar: `lib/oficial.ts` (TRM de datos.gov.co y BCE, 10 años) y `lib/probabilidad.ts` (qué pasó en días parecidos; solo recomienda si hay ventaja estadística)
 - No ejecuta operaciones. Las señales son reglas automáticas y se muestran junto a su tasa de acierto pasada

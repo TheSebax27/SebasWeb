@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type PointerEvent } from 'react';
 import type { Rango, Serie } from '../lib/serie';
 import { inputCls } from './UI';
+import { fechaLocal } from '../lib/utils';
 
 const RANGOS: [Rango, string][] = [['1d', '1D'], ['5d', '1S'], ['1mo', '1M'], ['6mo', '6M'], ['1y', '1A'], ['5y', '5A']];
 
@@ -10,7 +11,7 @@ const num = (n: number) => n.toLocaleString('es-CO', { maximumFractionDigits: n 
 // Factor sobre la tasa media. Se calibra con los precios que muestra ARQ.
 const POR_DEFECTO = { compra: 1.0045, venta: 0.9955 };
 
-function leerMargen(par: string): typeof POR_DEFECTO {
+export function leerMargen(par: string): typeof POR_DEFECTO {
   try { return JSON.parse(localStorage.getItem(`sebasweb:margen:${par}`) ?? 'null') ?? POR_DEFECTO; } catch { return POR_DEFECTO; }
 }
 
@@ -55,7 +56,9 @@ export function Precios({ par, medio }: { par: string; medio: number }) {
 }
 
 /* ── Gráfico de línea ────────────────────────────────────── */
-export function Grafico({ datos, error, rango, onRango }: {
+export function Grafico({ datos, error, rango, onRango, marcas = [], promedio = null }: {
+  marcas?: { fecha: string; tipo: 'compra' | 'venta'; precio: number }[];
+  promedio?: number | null;
   datos: Serie | null;
   error: boolean;
   rango: Rango;
@@ -89,7 +92,14 @@ export function Grafico({ datos, error, rango, onRango }: {
   const valores = puntos.map(p => p[1]);
   // En 1D se compara con el cierre de ayer; en los demás, con el inicio del periodo.
   const base = rango === '1d' && datos.cierreAnterior ? datos.cierreAnterior : valores[0];
-  const min = Math.min(...valores, base), max = Math.max(...valores, base);
+  let min = Math.min(...valores, base), max = Math.max(...valores, base);
+  // La línea del promedio solo se dibuja si está cerca; si no, aplastaría el gráfico.
+  const linea = promedio !== null && promedio >= min * 0.97 && promedio <= max * 1.03 ? promedio : null;
+  if (linea !== null) { min = Math.min(min, linea); max = Math.max(max, linea); }
+  const dias = puntos.map(p => fechaLocal(new Date(p[0])));
+  const puestas = marcas
+    .filter(m => m.fecha >= dias[0])
+    .map(m => ({ ...m, k: Math.max(0, dias.findIndex(d => d >= m.fecha)) }));
   const x = (i: number) => (i / (puntos.length - 1)) * 100;
   const y = (v: number) => 92 - ((v - min) / (max - min || 1)) * 84;
 
@@ -121,14 +131,28 @@ export function Grafico({ datos, error, rango, onRango }: {
         role="img" aria-label={`Gráfico de precio: mínimo ${num(Math.min(...valores))}, máximo ${num(Math.max(...valores))}`}>
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 w-full h-full">
           <line x1="0" x2="100" y1={y(base)} y2={y(base)} stroke="#5E5E69" strokeDasharray="4 4" vectorEffect="non-scaling-stroke" />
+          {linea !== null && <line x1="0" x2="100" y1={y(linea)} y2={y(linea)} stroke="#FBBF24" strokeDasharray="6 3" vectorEffect="non-scaling-stroke" />}
           <polyline points={valores.map((v, k) => `${x(k)},${y(v)}`).join(' ')} fill="none" stroke={color} strokeWidth="2"
             strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
           {marcado !== null && <line x1={x(i)} x2={x(i)} y1="0" y2="100" stroke="#5E5E69" vectorEffect="non-scaling-stroke" />}
         </svg>
+        {puestas.map((m, n) => (
+          <span key={n} title={`${m.tipo === 'compra' ? 'Compraste' : 'Vendiste'} a ${num(m.precio)} el ${m.fecha}`}
+            className={`absolute w-4 h-4 -ml-2 -mt-2 rounded-full border border-gray-950 text-[9px] font-bold flex items-center justify-center text-gray-950 ${m.tipo === 'compra' ? 'bg-sage-400' : 'bg-amber-400'}`}
+            style={{ left: `${x(m.k)}%`, top: `${y(valores[m.k])}%` }}>
+            {m.tipo === 'compra' ? 'C' : 'V'}
+          </span>
+        ))}
         <span className="absolute w-2.5 h-2.5 -ml-[5px] -mt-[5px] rounded-full ring-4 ring-white/10" style={{ left: `${x(i)}%`, top: `${y(valores[i])}%`, background: color }} />
         <span className="absolute right-0 top-0 text-[10px] px-2 py-0.5 rounded-full bg-gray-800/90 text-gray-300 tabular-nums">{num(Math.max(...valores))}</span>
         <span className="absolute right-0 bottom-0 text-[10px] px-2 py-0.5 rounded-full bg-gray-800/90 text-gray-300 tabular-nums">{num(Math.min(...valores))}</span>
       </div>
+
+      {promedio !== null && (
+        <p className="text-[11px] text-amber-400 tabular-nums">
+          Tu precio promedio: {num(promedio)} · el mercado está {Math.abs((datos.precio / promedio - 1) * 100).toFixed(2)}% {datos.precio >= promedio ? 'por encima' : 'por debajo'}
+        </p>
+      )}
 
       {botones}
       {error && <p className="text-[11px] text-amber-400">Sin respuesta de la fuente; se muestra el último dato.</p>}

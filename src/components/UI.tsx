@@ -1,3 +1,4 @@
+import logoArana from '../assets/logo-arana.webp';
 import React, { useState } from 'react';
 import * as DialogPrimitive from '@radix-ui/react-dialog';
 import {
@@ -24,6 +25,11 @@ export const Icon = {
 };
 
 /* ── Brand ──────────────────────────────────────────────────────── */
+// El fondo negro de la imagen desaparece con mix-blend-screen sobre el tema oscuro.
+export function Logo({ className }: { className?: string }) {
+  return <img src={logoArana} alt="" aria-hidden className={cn('object-contain mix-blend-screen shrink-0', className)} />;
+}
+
 export function SparkleSeal({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
   const dims    = { sm: 'w-7 h-7',     md: 'w-10 h-10',   lg: 'w-14 h-14'  }[size];
   const iconDims= { sm: 'w-3.5 h-3.5', md: 'w-5 h-5',     lg: 'w-7 h-7'    }[size];
@@ -283,9 +289,7 @@ export function Cargando({ pantalla = false }: { pantalla?: boolean }) {
     <div role="status" aria-label="Cargando" className={cn('cargando flex w-full items-center justify-center', pantalla ? 'min-h-screen' : 'min-h-[60vh]')}>
       <div className="relative w-16 h-16 flex items-center justify-center">
         <span className="absolute inset-0 rounded-full border-2 border-gray-800 border-t-emerald-500 animate-spin" />
-        <span className="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center text-gray-50 shadow-[0_0_24px_-2px_rgba(225,29,66,0.9)] animate-pulse">
-          <Icon.Sparkle className="w-5 h-5" />
-        </span>
+        <Logo className="w-11 h-11 animate-pulse" />
       </div>
     </div>
   );
