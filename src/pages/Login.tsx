@@ -54,7 +54,7 @@ export function Login() {
   return (
     <div className="relative min-h-screen w-full flex items-center justify-center p-4 overflow-hidden">
       {/* Fondo girado de lado; en pantallas angostas se encuadra hacia la cabeza */}
-      <img src={fondo} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover object-[25%_center] landscape:object-center" />
+      <img src={fondo} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover object-[75%_center] landscape:object-center" />
       <div className="absolute inset-0 bg-gray-950/45" />
 
       {/* Tarjeta de acceso */}
