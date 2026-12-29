@@ -6,7 +6,7 @@ import { useAlCambiar } from '../lib/cambios';
 import { fechaLocal } from '../lib/utils';
 import { supabase } from '../supabaseClient';
 import { Transaccion, CategoriaFinanzas, TipoTransaccion, Prestamo, TipoPrestamo, EstadoPrestamo, Credito, TipoCredito } from '../types';
-import { PageHeader, Btn, Field, StatTile, EmptyState, ConfirmDialog, Icon, Skeleton, inputCls, selectCls } from '../components/UI';
+import { PageHeader, Btn, Field, StatTile, EmptyState, ConfirmDialog, Icon, Skeleton, Modal, inputCls, selectCls } from '../components/UI';
 
 /* ── Helpers ── */
 const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
@@ -411,6 +411,18 @@ export function Finanzas() {
   }, [txsFiltradas, agrupacion]);
 
   /* ── Agrupación de préstamos ── */
+  // Personas ya usadas (la más reciente primero), con lo que hay pendiente con cada una.
+  const personas = new Map<string, { nombre: string; teDebe: number; debes: number }>();
+  for (const p of prestamos) {
+    const clave = p.persona.trim().toLowerCase();
+    const s = personas.get(clave) ?? { nombre: p.persona.trim(), teDebe: 0, debes: 0 };
+    const pendiente = p.estado === 'saldado' ? 0 : +p.monto - +p.monto_devuelto;
+    if (p.tipo === 'prestado') s.teDebe += pendiente; else s.debes += pendiente;
+    personas.set(clave, s);
+  }
+  const escrito = formPr.persona.trim().toLowerCase();
+  const sugeridos = [...personas.entries()].filter(([clave]) => clave.includes(escrito) && clave !== escrito).map(([, s]) => s);
+
   const prestadosPendientes = prestamos.filter(p=>p.tipo==='prestado' && p.estado!=='saldado');
   const recibidosPendientes = prestamos.filter(p=>p.tipo==='recibido' && p.estado!=='saldado');
   const historial           = prestamos.filter(p=>p.estado==='saldado');
@@ -833,8 +845,7 @@ export function Finanzas() {
       {tab === 'prestamos' && (
         <>
           {/* Form nuevo préstamo */}
-          {showFormPr && (
-            <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-800 rounded-xl p-5 mb-6 flex flex-col gap-4 max-w-md">
+          <Modal open={showFormPr} titulo="Nuevo préstamo" onClose={() => setShowFormPr(false)}>
               {/* Toggle tipo */}
               <div className="grid grid-cols-2 rounded-lg overflow-hidden border border-gray-700">
                 {(['prestado','recibido'] as TipoPrestamo[]).map(t=>(
@@ -852,6 +863,21 @@ export function Finanzas() {
               <Field label="Persona">
                 <input className={inputCls} placeholder="Nombre de quien presta o pide" value={formPr.persona} onChange={e=>setFormPr({...formPr,persona:e.target.value})} autoFocus />
               </Field>
+              {sugeridos.length > 0 && (
+                <div className="flex flex-col gap-1.5 -mt-2">
+                  <span className="text-[11px] text-gray-500">{formPr.persona.trim() ? 'Coincidencias' : 'Personas de antes'}</span>
+                  <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto">
+                    {sugeridos.map(s => (
+                      <button key={s.nombre} type="button" onClick={()=>setFormPr({...formPr,persona:s.nombre})}
+                        className="text-xs rounded-full border border-gray-700 bg-gray-800/60 px-3 py-1 text-gray-200 hover:border-emerald-700 cursor-pointer">
+                        {s.nombre}
+                        {s.teDebe > 0 && <span className="ml-1.5 text-rose-400 tabular-nums">te debe ${s.teDebe.toLocaleString('es-CO')}</span>}
+                        {s.debes > 0 && <span className="ml-1.5 text-amber-400 tabular-nums">le debes ${s.debes.toLocaleString('es-CO')}</span>}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="grid grid-cols-2 gap-3">
                 <Field label="Monto">
                   <input className={inputCls} type="number" placeholder="0.00" value={formPr.monto} onChange={e=>setFormPr({...formPr,monto:e.target.value})} />
@@ -865,8 +891,7 @@ export function Finanzas() {
               </Field>
               {errPr && <p className="text-xs text-rose-400">{errPr}</p>}
               <Btn variant="primary" onClick={crearPrestamo} disabled={guardandoPr}>{guardandoPr?'Guardando...':'Registrar préstamo'}</Btn>
-            </div>
-          )}
+          </Modal>
 
           {/* Stat tiles de préstamos */}
           {!cargPr && (

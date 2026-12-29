@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Check, MapPin, CalendarDays, Music, Pencil, Trash2, Trophy, Undo2 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
-import { compressImage } from '../lib/utils';
+import { compressImage, miniatura } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { Concierto, Partido, EstadoAsistencia } from '../types';
-import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, StatTile, Icon, LazyImage, Skeleton, inputCls, textareaCls } from '../components/UI';
+import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, StatTile, LazyImage, Skeleton, Modal, VisorImagen, inputCls, textareaCls } from '../components/UI';
 
 type TabEventos = 'conciertos' | 'partidos';
 type TablaEvento = 'conciertos' | 'partidos';
@@ -18,152 +19,78 @@ function asistenciaBadge(estado: EstadoAsistencia) {
     : <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-950/60 text-amber-400 border border-amber-900">⭐ Quiero ir</span>;
 }
 
-/* ── Miniatura con upload ───────────────────────────────── */
-function FotoEvento({ url, esAdmin, subiendo, onFile, emoji }: {
-  url: string | null;
-  esAdmin: boolean;
-  subiendo: boolean;
-  onFile: (f: File) => void;
-  emoji: string;
+/* ── Tarjeta de evento (mismo estilo que Entretenimiento) ── */
+const accionCls = 'w-7 h-7 rounded-lg bg-gray-800/70 border border-gray-700/60 flex items-center justify-center cursor-pointer hover:bg-gray-700 transition-colors';
+
+interface Vista {
+  url: string | null; titulo: string; subtitulo: string | null; lugar: string;
+  fecha: string | null; extra: string | null; notas: string | null; estado: EstadoAsistencia;
+}
+
+function TarjetaEvento({ v, tipo, esAdmin, onVer, onEditar, onToggle, onEliminar }: {
+  v: Vista; tipo: TablaEvento; esAdmin: boolean;
+  onVer: () => void; onEditar: () => void; onToggle: () => void; onEliminar: () => void;
 }) {
-  const ref = useRef<HTMLInputElement>(null);
+  const Ico = tipo === 'conciertos' ? Music : Trophy;
   return (
-    <div className="relative shrink-0 group/foto">
-      <div
-        className="w-14 h-14 rounded-xl overflow-hidden border border-gray-700 bg-gray-900 flex items-center justify-center cursor-pointer"
-        onClick={esAdmin ? () => ref.current?.click() : undefined}
-        title={esAdmin ? (url ? 'Cambiar foto' : 'Agregar foto') : undefined}
-      >
-        {url ? (
-          <LazyImage ancho={80} src={url} alt="" className="w-full h-full object-cover" wrapperClassName="w-full h-full" />
-        ) : (
-          <span className="text-2xl opacity-40">{emoji}</span>
-        )}
-        {esAdmin && !subiendo && (
-          <div className="absolute inset-0 rounded-xl bg-gray-950/60 flex items-center justify-center opacity-0 group-hover/foto:opacity-100 transition-opacity">
-            <Icon.Pencil className="w-4 h-4 text-white drop-shadow" />
+    <div className="card-lift bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-violet-900 rounded-xl overflow-hidden flex flex-col">
+      <button type="button" disabled={!v.url && !esAdmin} onClick={v.url ? onVer : onEditar}
+        title={v.url ? 'Ver póster' : esAdmin ? 'Agregar foto' : undefined}
+        className={`relative overflow-hidden w-full h-44 flex items-center justify-center p-3 bg-gradient-to-br cursor-pointer disabled:cursor-default ${tipo === 'conciertos' ? 'from-gray-900 via-violet-950/60 to-violet-900/50' : 'from-gray-900 via-rose-950/50 to-rose-900/40'}`}>
+        {v.url ? (<>
+          <img src={miniatura(v.url, 80)} alt="" aria-hidden loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover blur-xl opacity-40" />
+          <span className="relative h-full w-[104px] rounded-lg overflow-hidden border border-gray-700/70">
+            <LazyImage ancho={140} src={v.url} alt={v.titulo} className="w-full h-full object-cover" wrapperClassName="w-full h-full" />
+          </span>
+        </>) : <Ico className="w-12 h-12 text-gray-500" strokeWidth={1.5} />}
+        <span className="absolute top-2 right-2">{asistenciaBadge(v.estado)}</span>
+      </button>
+
+      <div className="p-3 flex flex-col gap-1.5 flex-1">
+        <div>
+          <p className="text-sm font-semibold text-gray-100 truncate" title={v.titulo}>{v.titulo}</p>
+          {v.subtitulo && <p className="text-xs text-violet-400 truncate" title={v.subtitulo}>{v.subtitulo}</p>}
+        </div>
+        {v.lugar && <p className="flex items-center gap-1.5 text-[11px] text-gray-500"><MapPin className="w-3 h-3 shrink-0" /><span className="truncate">{v.lugar}</span></p>}
+        {v.notas && <p className="text-[11px] text-gray-600 italic line-clamp-2">{v.notas}</p>}
+        <div className="flex items-center gap-2 mt-auto pt-1">
+          <div className="flex-1 min-w-0 flex items-center gap-2 text-[11px] text-gray-500">
+            {v.fecha && <span className="flex items-center gap-1.5 truncate"><CalendarDays className="w-3 h-3 shrink-0" />{fmtFecha(v.fecha)}</span>}
+            {v.extra && <span className="font-semibold text-amber-400">{v.extra}</span>}
           </div>
-        )}
-        {subiendo && (
-          <div className="absolute inset-0 rounded-xl bg-gray-950/70 flex items-center justify-center">
-            <span className="text-[9px] text-gray-300">...</span>
-          </div>
-        )}
+          {esAdmin && (
+            <div className="flex gap-1 shrink-0">
+              <button aria-label="Cambiar estado" title={v.estado === 'fui' ? 'Marcar como quiero ir' : 'Marcar como fui'} className={`${accionCls} text-violet-400`} onClick={onToggle}>
+                {v.estado === 'fui' ? <Undo2 className="w-3.5 h-3.5" /> : <Check className="w-3.5 h-3.5" />}
+              </button>
+              <button aria-label="Editar" title="Editar datos y foto" className={`${accionCls} text-gray-400`} onClick={onEditar}><Pencil className="w-3.5 h-3.5" /></button>
+              <button aria-label="Eliminar" title="Eliminar" className={`${accionCls} text-rose-400`} onClick={onEliminar}><Trash2 className="w-3.5 h-3.5" /></button>
+            </div>
+          )}
+        </div>
       </div>
-      <input ref={ref} type="file" accept="image/*" hidden
-        onChange={e => { const f = e.target.files?.[0]; if (f) onFile(f); e.target.value = ''; }} />
     </div>
   );
 }
 
-/* ── Tarjeta Concierto ─────────────────────────────────── */
-const ConciertoCard = memo(function ConciertoCard({ c, esAdmin, subiendoId, onEliminar, onToggleEstado, onFoto }: {
-  c: Concierto; esAdmin: boolean; subiendoId: string | null;
-  onEliminar: (c: Concierto) => void;
-  onToggleEstado: (c: Concierto) => void;
-  onFoto: (c: Concierto, f: File) => void;
-}) {
-  return (
-    <div className="card-lift bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-gray-700 rounded-xl p-4 flex gap-3 group">
-      <FotoEvento
-        url={c.url_portada}
-        esAdmin={esAdmin}
-        subiendo={subiendoId === c.id}
-        onFile={f => onFoto(c, f)}
-        emoji="🎵"
-      />
-      <div className="flex-1 min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <div>
-            <p className="text-sm font-semibold text-gray-100">{c.artista}</p>
-            {c.tour_festival && <p className="text-xs text-violet-400">{c.tour_festival}</p>}
-          </div>
-          {asistenciaBadge(c.estado)}
-        </div>
-        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
-          {(c.lugar || c.ciudad) && (
-            <span className="text-[11px] text-gray-500">
-              📍 {[c.lugar, c.ciudad].filter(Boolean).join(', ')}
-            </span>
-          )}
-          {c.fecha && <span className="text-[11px] text-gray-500">📅 {fmtFecha(c.fecha)}</span>}
-        </div>
-        {c.notas && <p className="mt-1 text-[11px] text-gray-600 italic line-clamp-2">{c.notas}</p>}
-      </div>
-      {esAdmin && (
-        <div className="flex flex-col gap-1.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button onClick={() => onToggleEstado(c)}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-600 hover:text-emerald-400 hover:bg-emerald-950/40 transition-colors cursor-pointer"
-            title={c.estado === 'fui' ? 'Marcar como quiero ir' : 'Marcar como fui'}>
-            {c.estado === 'fui' ? '↩' : '✓'}
-          </button>
-          <button onClick={() => onEliminar(c)}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-600 hover:text-rose-400 hover:bg-rose-950/40 transition-colors cursor-pointer">
-            <Icon.Trash className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-    </div>
-  );
+const vistaConcierto = (c: Concierto): Vista => ({
+  url: c.url_portada, titulo: c.artista, subtitulo: c.tour_festival, lugar: [c.lugar, c.ciudad].filter(Boolean).join(', '),
+  fecha: c.fecha, extra: null, notas: c.notas, estado: c.estado,
+});
+const vistaPartido = (p: Partido): Vista => ({
+  url: p.url_portada, titulo: p.equipo_local && p.equipo_visitante ? `${p.equipo_local} vs ${p.equipo_visitante}` : p.descripcion,
+  subtitulo: p.competicion, lugar: [p.estadio, p.ciudad].filter(Boolean).join(', '),
+  fecha: p.fecha, extra: p.resultado && p.estado === 'fui' ? p.resultado : null, notas: p.notas, estado: p.estado,
 });
 
-/* ── Tarjeta Partido ───────────────────────────────────── */
-const PartidoCard = memo(function PartidoCard({ p, esAdmin, subiendoId, onEliminar, onToggleEstado, onFoto }: {
-  p: Partido; esAdmin: boolean; subiendoId: string | null;
-  onEliminar: (p: Partido) => void;
-  onToggleEstado: (p: Partido) => void;
-  onFoto: (p: Partido, f: File) => void;
-}) {
+function CampoFoto({ actual, onFile }: { actual: string | null; onFile: (f: File | null) => void }) {
   return (
-    <div className="card-lift bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-gray-700 rounded-xl p-4 flex gap-3 group">
-      <FotoEvento
-        url={p.url_portada}
-        esAdmin={esAdmin}
-        subiendo={subiendoId === p.id}
-        onFile={f => onFoto(p, f)}
-        emoji="⚽"
-      />
-      <div className="flex-1 min-w-0">
-        <div className="flex items-start justify-between gap-2">
-          <div className="min-w-0">
-            <p className="text-sm font-semibold text-gray-100 leading-snug">
-              {p.equipo_local && p.equipo_visitante
-                ? `${p.equipo_local} vs ${p.equipo_visitante}`
-                : p.descripcion}
-            </p>
-            {p.competicion && <p className="text-xs text-emerald-400">{p.competicion}</p>}
-          </div>
-          {asistenciaBadge(p.estado)}
-        </div>
-        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
-          {(p.estadio || p.ciudad) && (
-            <span className="text-[11px] text-gray-500">
-              🏟️ {[p.estadio, p.ciudad].filter(Boolean).join(', ')}
-            </span>
-          )}
-          {p.fecha && <span className="text-[11px] text-gray-500">📅 {fmtFecha(p.fecha)}</span>}
-          {p.resultado && p.estado === 'fui' && (
-            <span className="text-[11px] font-semibold text-amber-400">⚽ {p.resultado}</span>
-          )}
-        </div>
-        {p.notas && <p className="mt-1 text-[11px] text-gray-600 italic line-clamp-2">{p.notas}</p>}
-      </div>
-      {esAdmin && (
-        <div className="flex flex-col gap-1.5 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button onClick={() => onToggleEstado(p)}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-600 hover:text-emerald-400 hover:bg-emerald-950/40 transition-colors cursor-pointer"
-            title={p.estado === 'fui' ? 'Marcar como quiero ir' : 'Marcar como fui'}>
-            {p.estado === 'fui' ? '↩' : '✓'}
-          </button>
-          <button onClick={() => onEliminar(p)}
-            className="w-7 h-7 rounded-lg flex items-center justify-center text-gray-600 hover:text-rose-400 hover:bg-rose-950/40 transition-colors cursor-pointer">
-            <Icon.Trash className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      )}
-    </div>
+    <Field label={actual ? 'Cambiar foto' : 'Foto (opcional)'}>
+      <input type="file" accept="image/*" onChange={e => onFile(e.target.files?.[0] ?? null)}
+        className="text-xs text-gray-400 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-800 file:px-3 file:py-2 file:text-gray-200 file:cursor-pointer" />
+    </Field>
   );
-});
+}
 
 /* ── Filtro (hoisted: evita recrear el tipo de componente en cada render) ── */
 function FiltroBadge({ valor, actual, onSet }: { valor: EstadoAsistencia | 'todos'; actual: EstadoAsistencia | 'todos'; onSet: () => void }) {
@@ -200,7 +127,7 @@ export function Eventos() {
   const [errC,           setErrC]           = useState<string | null>(null);
   const [confirmC,       setConfirmC]       = useState<Concierto | null>(null);
   const [filtroC,        setFiltroC]        = useState<EstadoAsistencia | 'todos'>('todos');
-  const [subiendoFC,     setSubiendoFC]     = useState<string | null>(null);
+  const [editC,          setEditC]          = useState<Concierto | null>(null);
 
   /* ── Partidos ── */
   const [partidos,       setPartidos]       = useState<Partido[]>([]);
@@ -211,7 +138,9 @@ export function Eventos() {
   const [errP,           setErrP]           = useState<string | null>(null);
   const [confirmP,       setConfirmP]       = useState<Partido | null>(null);
   const [filtroP,        setFiltroP]        = useState<EstadoAsistencia | 'todos'>('todos');
-  const [subiendoFP,     setSubiendoFP]     = useState<string | null>(null);
+  const [editP,          setEditP]          = useState<Partido | null>(null);
+  const [foto,           setFoto]           = useState<File | null>(null);
+  const [viendo,         setViendo]         = useState<Vista | null>(null);
 
   async function cargarConciertos() {
     try {
@@ -235,17 +164,18 @@ export function Eventos() {
   /* ── Helpers Drive ── */
   async function subirFotoEvento(itemId: string, tabla: TablaEvento, file: File) {
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return;
+    if (!session) return false;
     const compressed = await compressImage(file, 900, 0.82);
     const fd = new FormData();
     fd.append('item_id', itemId);
     fd.append('tabla', tabla);
     fd.append('foto', compressed);
-    await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/subir-foto-evento`, {
+    const r = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/subir-foto-evento`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${session.access_token}`, apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string },
       body: fd,
-    });
+    }).catch(() => null);
+    return !!r?.ok;
   }
 
   async function eliminarFotoEvento(itemId: string, tabla: TablaEvento) {
@@ -258,11 +188,22 @@ export function Eventos() {
     }).catch(() => {});
   }
 
+  function abrirConcierto(c: Concierto | null) {
+    setEditC(c); setFoto(null); setErrC(null);
+    setFormC(c ? { artista: c.artista, tour_festival: c.tour_festival ?? '', lugar: c.lugar ?? '', ciudad: c.ciudad ?? '', fecha: c.fecha ?? '', estado: c.estado, notas: c.notas ?? '' } : CONCIERTO0);
+    setShowFormC(true);
+  }
+  function abrirPartido(p: Partido | null) {
+    setEditP(p); setFoto(null); setErrP(null);
+    setFormP(p ? { descripcion: p.equipo_local && p.equipo_visitante ? '' : p.descripcion, equipo_local: p.equipo_local ?? '', equipo_visitante: p.equipo_visitante ?? '', competicion: p.competicion ?? '', estadio: p.estadio ?? '', ciudad: p.ciudad ?? '', fecha: p.fecha ?? '', resultado: p.resultado ?? '', estado: p.estado, notas: p.notas ?? '' } : PARTIDO0);
+    setShowFormP(true);
+  }
+
   /* ── CRUD Conciertos ── */
   async function guardarConcierto() {
     if (!formC.artista.trim()) { setErrC('El artista es obligatorio'); return; }
     setGuardandoC(true); setErrC(null);
-    const { error } = await supabase.from('conciertos').insert({
+    const datos = {
       artista: formC.artista.trim(),
       tour_festival: formC.tour_festival.trim() || null,
       lugar: formC.lugar.trim() || null,
@@ -270,23 +211,23 @@ export function Eventos() {
       fecha: formC.fecha || null,
       estado: formC.estado,
       notas: formC.notas.trim() || null,
-    });
+    };
+    const { data, error } = editC
+      ? await supabase.from('conciertos').update(datos).eq('id', editC.id).select().single()
+      : await supabase.from('conciertos').insert(datos).select().single();
+    if (error) { setGuardandoC(false); setErrC(error.message); return; }
+    const subida = foto ? await subirFotoEvento(data.id, 'conciertos', foto) : true;
     setGuardandoC(false);
-    if (error) { setErrC(error.message); return; }
-    setFormC(CONCIERTO0); setShowFormC(false); cargarConciertos();
+    cargarConciertos();
+    // Si falla la foto se sigue editando el mismo registro, para no duplicarlo.
+    if (!subida) { setEditC(data as Concierto); setErrC('Se guardaron los datos, pero la foto no se pudo subir'); return; }
+    setShowFormC(false);
   }
 
   const toggleEstadoConcierto = useCallback(async (c: Concierto) => {
     const nuevo: EstadoAsistencia = c.estado === 'fui' ? 'quiero_ir' : 'fui';
     await supabase.from('conciertos').update({ estado: nuevo }).eq('id', c.id);
     setConciertos(p => p.map(x => x.id === c.id ? { ...x, estado: nuevo } : x));
-  }, []);
-
-  const cambiarFotoConcierto = useCallback(async (c: Concierto, file: File) => {
-    setSubiendoFC(c.id);
-    await subirFotoEvento(c.id, 'conciertos', file);
-    setSubiendoFC(null);
-    cargarConciertos();
   }, []);
 
   async function eliminarConcierto() {
@@ -303,7 +244,7 @@ export function Eventos() {
     const desc = formP.equipo_local.trim() && formP.equipo_visitante.trim()
       ? `${formP.equipo_local.trim()} vs ${formP.equipo_visitante.trim()}`
       : formP.descripcion.trim() || `${formP.equipo_local.trim()} vs ...`;
-    const { error } = await supabase.from('partidos').insert({
+    const datos = {
       descripcion: desc,
       equipo_local: formP.equipo_local.trim() || null,
       equipo_visitante: formP.equipo_visitante.trim() || null,
@@ -314,23 +255,22 @@ export function Eventos() {
       resultado: formP.resultado.trim() || null,
       estado: formP.estado,
       notas: formP.notas.trim() || null,
-    });
+    };
+    const { data, error } = editP
+      ? await supabase.from('partidos').update(datos).eq('id', editP.id).select().single()
+      : await supabase.from('partidos').insert(datos).select().single();
+    if (error) { setGuardandoP(false); setErrP(error.message); return; }
+    const subida = foto ? await subirFotoEvento(data.id, 'partidos', foto) : true;
     setGuardandoP(false);
-    if (error) { setErrP(error.message); return; }
-    setFormP(PARTIDO0); setShowFormP(false); cargarPartidos();
+    cargarPartidos();
+    if (!subida) { setEditP(data as Partido); setErrP('Se guardaron los datos, pero la foto no se pudo subir'); return; }
+    setShowFormP(false);
   }
 
   const toggleEstadoPartido = useCallback(async (p: Partido) => {
     const nuevo: EstadoAsistencia = p.estado === 'fui' ? 'quiero_ir' : 'fui';
     await supabase.from('partidos').update({ estado: nuevo }).eq('id', p.id);
     setPartidos(prev => prev.map(x => x.id === p.id ? { ...x, estado: nuevo } : x));
-  }, []);
-
-  const cambiarFotoPartido = useCallback(async (p: Partido, file: File) => {
-    setSubiendoFP(p.id);
-    await subirFotoEvento(p.id, 'partidos', file);
-    setSubiendoFP(null);
-    cargarPartidos();
   }, []);
 
   async function eliminarPartido() {
@@ -359,15 +299,15 @@ export function Eventos() {
   }), [partidos]);
 
   return (
-    <div className="max-w-3xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
+    <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
       <PageHeader
         num="07 / EVENTOS"
         title="Eventos"
         sub="Conciertos y partidos — los que fui y los que quiero ir"
         actions={esAdmin && (
           tab === 'conciertos'
-            ? <Btn variant="primary" size="sm" onClick={() => { setShowFormC(f => !f); setErrC(null); }}>{showFormC ? 'Cancelar' : '+ Agregar concierto'}</Btn>
-            : <Btn variant="primary" size="sm" onClick={() => { setShowFormP(f => !f); setErrP(null); }}>{showFormP ? 'Cancelar' : '+ Agregar partido'}</Btn>
+            ? <Btn variant="primary" size="sm" onClick={() => abrirConcierto(null)}>+ Agregar concierto</Btn>
+            : <Btn variant="primary" size="sm" onClick={() => abrirPartido(null)}>+ Agregar partido</Btn>
         )}
       />
 
@@ -396,8 +336,7 @@ export function Eventos() {
             <StatTile label="⭐ Quiero ir" value={statsC.quiero} />
           </div>
 
-          {showFormC && (
-            <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-800 rounded-xl p-5 mb-6 flex flex-col gap-4 max-w-lg">
+          <Modal open={showFormC} titulo={editC ? 'Editar concierto' : 'Nuevo concierto'} onClose={() => setShowFormC(false)}>
               <div className="grid grid-cols-2 rounded-lg overflow-hidden border border-gray-700">
                 {(['fui', 'quiero_ir'] as EstadoAsistencia[]).map(s => (
                   <button key={s} onClick={() => setFormC({ ...formC, estado: s })}
@@ -428,10 +367,10 @@ export function Eventos() {
               <Field label="Notas (opcional)">
                 <textarea className={textareaCls} rows={2} value={formC.notas} onChange={e => setFormC({ ...formC, notas: e.target.value })} />
               </Field>
+              <CampoFoto actual={editC?.url_portada ?? null} onFile={setFoto} />
               {errC && <p className="text-xs text-rose-400">{errC}</p>}
-              <Btn variant="primary" onClick={guardarConcierto} disabled={guardandoC}>{guardandoC ? 'Guardando...' : 'Registrar concierto'}</Btn>
-            </div>
-          )}
+              <Btn variant="primary" onClick={guardarConcierto} disabled={guardandoC}>{guardandoC ? 'Guardando...' : editC ? 'Guardar cambios' : 'Registrar concierto'}</Btn>
+          </Modal>
 
           <div className="flex gap-1.5 mb-5">
             {(['todos', 'fui', 'quiero_ir'] as const).map(v => (
@@ -448,14 +387,11 @@ export function Eventos() {
           ) : conciertosFiltrados.length === 0 ? (
             <EmptyState message="No hay conciertos registrados." />
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {conciertosFiltrados.map(c => (
-                <ConciertoCard key={c.id} c={c} esAdmin={esAdmin}
-                  subiendoId={subiendoFC}
-                  onEliminar={setConfirmC}
-                  onToggleEstado={toggleEstadoConcierto}
-                  onFoto={cambiarFotoConcierto}
-                />
+                <TarjetaEvento key={c.id} v={vistaConcierto(c)} tipo="conciertos" esAdmin={esAdmin}
+                  onVer={() => setViendo(vistaConcierto(c))} onEditar={() => abrirConcierto(c)}
+                  onToggle={() => toggleEstadoConcierto(c)} onEliminar={() => setConfirmC(c)} />
               ))}
             </div>
           )}
@@ -471,8 +407,7 @@ export function Eventos() {
             <StatTile label="⭐ Quiero ir" value={statsP.quiero} />
           </div>
 
-          {showFormP && (
-            <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-800 rounded-xl p-5 mb-6 flex flex-col gap-4 max-w-lg">
+          <Modal open={showFormP} titulo={editP ? 'Editar partido' : 'Nuevo partido'} onClose={() => setShowFormP(false)}>
               <div className="grid grid-cols-2 rounded-lg overflow-hidden border border-gray-700">
                 {(['fui', 'quiero_ir'] as EstadoAsistencia[]).map(s => (
                   <button key={s} onClick={() => setFormP({ ...formP, estado: s })}
@@ -516,10 +451,10 @@ export function Eventos() {
               <Field label="Notas (opcional)">
                 <textarea className={textareaCls} rows={2} value={formP.notas} onChange={e => setFormP({ ...formP, notas: e.target.value })} />
               </Field>
+              <CampoFoto actual={editP?.url_portada ?? null} onFile={setFoto} />
               {errP && <p className="text-xs text-rose-400">{errP}</p>}
-              <Btn variant="primary" onClick={guardarPartido} disabled={guardandoP}>{guardandoP ? 'Guardando...' : 'Registrar partido'}</Btn>
-            </div>
-          )}
+              <Btn variant="primary" onClick={guardarPartido} disabled={guardandoP}>{guardandoP ? 'Guardando...' : editP ? 'Guardar cambios' : 'Registrar partido'}</Btn>
+          </Modal>
 
           <div className="flex gap-1.5 mb-5">
             {(['todos', 'fui', 'quiero_ir'] as const).map(v => (
@@ -536,14 +471,11 @@ export function Eventos() {
           ) : partidosFiltrados.length === 0 ? (
             <EmptyState message="No hay partidos registrados." />
           ) : (
-            <div className="flex flex-col gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
               {partidosFiltrados.map(p => (
-                <PartidoCard key={p.id} p={p} esAdmin={esAdmin}
-                  subiendoId={subiendoFP}
-                  onEliminar={setConfirmP}
-                  onToggleEstado={toggleEstadoPartido}
-                  onFoto={cambiarFotoPartido}
-                />
+                <TarjetaEvento key={p.id} v={vistaPartido(p)} tipo="partidos" esAdmin={esAdmin}
+                  onVer={() => setViendo(vistaPartido(p))} onEditar={() => abrirPartido(p)}
+                  onToggle={() => toggleEstadoPartido(p)} onEliminar={() => setConfirmP(p)} />
               ))}
             </div>
           )}
@@ -551,6 +483,8 @@ export function Eventos() {
       )}
 
       {/* Dialogs */}
+      <VisorImagen src={viendo?.url ?? null} titulo={viendo?.titulo ?? ''} onClose={() => setViendo(null)}
+        detalle={viendo ? [viendo.subtitulo, viendo.lugar, viendo.fecha ? fmtFecha(viendo.fecha) : null].filter(Boolean).join(' · ') : undefined} />
       <ConfirmDialog
         open={!!confirmC}
         title={`Eliminar concierto de ${confirmC?.artista}`}

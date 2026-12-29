@@ -304,3 +304,46 @@ export function Cargando({ pantalla = false }: { pantalla?: boolean }) {
     </div>
   );
 }
+
+/* ── Modal para formularios: no se cierra al hacer clic fuera, para no perder lo escrito ── */
+export function Modal({ open, titulo, onClose, children }: { open: boolean; titulo: string; onClose: () => void; children: React.ReactNode }) {
+  return (
+    <DialogPrimitive.Root open={open} onOpenChange={o => { if (!o) onClose(); }}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="dialog-overlay fixed inset-0 z-[60] bg-gray-950/80 backdrop-blur-sm" />
+        <DialogPrimitive.Content aria-describedby={undefined} onInteractOutside={e => e.preventDefault()}
+          className="dialog-content fixed left-1/2 top-1/2 z-[60] -translate-x-1/2 -translate-y-1/2 w-[calc(100%-2rem)] max-w-md max-h-[90vh] overflow-y-auto bg-gray-900 border border-gray-800 rounded-2xl shadow-2xl focus:outline-none">
+          <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
+            <DialogPrimitive.Title className="text-base font-semibold text-gray-50">{titulo}</DialogPrimitive.Title>
+            <DialogPrimitive.Close aria-label="Cerrar" className="text-gray-500 hover:text-gray-100 cursor-pointer"><Icon.X className="w-4 h-4" /></DialogPrimitive.Close>
+          </div>
+          <div className="px-5 pb-5 flex flex-col gap-4">{children}</div>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}
+
+/* ── Visor de póster a pantalla grande ── */
+export function VisorImagen({ src, titulo, detalle, onClose }: { src: string | null; titulo: string; detalle?: string; onClose: () => void }) {
+  return (
+    <DialogPrimitive.Root open={!!src} onOpenChange={o => { if (!o) onClose(); }}>
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Overlay className="dialog-overlay fixed inset-0 z-[60] bg-gray-950/95" />
+        <DialogPrimitive.Content aria-describedby={undefined} onClick={onClose}
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 p-5 focus:outline-none">
+          {src && <img src={miniatura(src, 80)} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover blur-3xl opacity-25" />}
+          {src && <img src={miniatura(src, 1200)} alt={titulo} onClick={e => e.stopPropagation()}
+            className="img-reveal relative max-h-[78vh] max-w-full rounded-2xl border border-gray-700/60 shadow-2xl" />}
+          <div className="relative text-center">
+            <DialogPrimitive.Title className="text-lg font-bold text-gray-50">{titulo}</DialogPrimitive.Title>
+            {detalle && <p className="text-xs text-gray-400 mt-1">{detalle}</p>}
+          </div>
+          <DialogPrimitive.Close aria-label="Cerrar" className="absolute top-4 right-4 w-10 h-10 rounded-full bg-gray-900/80 border border-gray-700 flex items-center justify-center text-gray-200 cursor-pointer">
+            <Icon.X className="w-5 h-5" />
+          </DialogPrimitive.Close>
+        </DialogPrimitive.Content>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
+  );
+}

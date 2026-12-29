@@ -4,7 +4,7 @@ import { supabase } from '../supabaseClient';
 import { compressImage, fechaLocal, miniatura } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { EntretenimientoItem, TipoEntretenimiento, EstadoEntretenimiento } from '../types';
-import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, Icon, LazyImage, Skeleton, inputCls, textareaCls, selectCls } from '../components/UI';
+import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, Icon, LazyImage, Skeleton, Modal, VisorImagen, inputCls, textareaCls, selectCls } from '../components/UI';
 
 /* ── Constantes ─────────────────────────────────────────── */
 export const TIPOS: { valor: TipoEntretenimiento; label: string; emoji: string }[] = [
@@ -61,12 +61,11 @@ interface CardProps {
   item: EntretenimientoItem;
   lista: boolean;
   esAdmin: boolean;
-  subiendoPortadaId: string | null;
   onEliminar: (item: EntretenimientoItem) => void;
-  onCambiarPortada: (itemId: string, file: File, tipo: string) => void;
   onEstado: (item: EntretenimientoItem, estado: EstadoEntretenimiento) => void;
   onRating: (item: EntretenimientoItem, rating: number) => void;
-  onRenombrar: (item: EntretenimientoItem, nuevoTitulo: string) => void;
+  onVer: (item: EntretenimientoItem) => void;
+  onEditar: (item: EntretenimientoItem) => void;
 }
 
 const ICONO_TIPO = { pelicula: Clapperboard, serie: Monitor, juego: Gamepad2 };
@@ -78,29 +77,15 @@ const FONDO_TIPO: Record<TipoEntretenimiento, string> = {
 };
 const accionCls = 'w-7 h-7 rounded-lg bg-gray-800/70 border border-gray-700/60 flex items-center justify-center cursor-pointer hover:bg-gray-700 transition-colors';
 
-const ItemCard = memo(function ItemCard({ item, lista, esAdmin, subiendoPortadaId, onEliminar, onCambiarPortada, onEstado, onRating, onRenombrar }: CardProps) {
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [editandoTitulo, setEditandoTitulo] = useState(false);
-  const [tituloEdit, setTituloEdit] = useState('');
+const ItemCard = memo(function ItemCard({ item, lista, esAdmin, onEliminar, onEstado, onRating, onVer, onEditar }: CardProps) {
   const Ico = ICONO_TIPO[item.tipo];
-
-  function iniciarEditTitulo() {
-    setTituloEdit(item.titulo);
-    setEditandoTitulo(true);
-  }
-
-  function confirmarTitulo() {
-    const nuevo = tituloEdit.trim();
-    if (nuevo && nuevo !== item.titulo) onRenombrar(item, nuevo);
-    setEditandoTitulo(false);
-  }
 
   return (
     <div className={`card-lift bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-violet-900 rounded-xl overflow-hidden flex ${lista ? 'items-center' : 'flex-col'}`}>
       {/* Portada */}
-      <button type="button" disabled={!esAdmin || subiendoPortadaId === item.id} onClick={() => fileRef.current?.click()}
-        title={esAdmin ? (item.url_portada ? 'Cambiar portada' : 'Agregar portada') : undefined}
-        className={`relative overflow-hidden shrink-0 flex items-center gap-4 p-3 bg-gradient-to-br ${FONDO_TIPO[item.tipo]} ${lista ? 'w-20' : 'w-full h-40'} ${esAdmin ? 'cursor-pointer' : ''}`}>
+      <button type="button" disabled={!item.url_portada && !esAdmin} onClick={() => (item.url_portada ? onVer(item) : onEditar(item))}
+        title={item.url_portada ? 'Ver póster' : esAdmin ? 'Agregar portada' : undefined}
+        className={`group relative overflow-hidden shrink-0 flex items-center gap-4 p-3 bg-gradient-to-br ${FONDO_TIPO[item.tipo]} ${lista ? 'w-20' : 'w-full h-40'} cursor-pointer disabled:cursor-default`}>
         {item.url_portada && !lista && <img src={miniatura(item.url_portada, 80)} alt="" aria-hidden loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover blur-xl opacity-35" />}
         <span className={`relative shrink-0 rounded-lg overflow-hidden border border-gray-700/70 bg-gray-800/50 ${lista ? 'w-14 h-20' : 'w-[88px] h-full'}`}>
           {item.url_portada
@@ -108,15 +93,10 @@ const ItemCard = memo(function ItemCard({ item, lista, esAdmin, subiendoPortadaI
             : <span className="w-full h-full flex items-center justify-center"><Ico className="w-5 h-5 text-gray-600" /></span>}
         </span>
         {!lista && !item.url_portada && <Ico className="relative mx-auto w-12 h-12 text-gray-400" strokeWidth={1.5} />}
-        {subiendoPortadaId === item.id && <span className="absolute inset-0 flex items-center justify-center bg-gray-950/70 text-[11px] text-gray-200">Subiendo...</span>}
         {item.plataforma && !lista && (
           <span className={`absolute top-2 right-2 text-[10px] font-semibold px-1.5 py-0.5 rounded-md border backdrop-blur-sm ${plataformaCls(item.plataforma)}`}>{item.plataforma}</span>
         )}
       </button>
-      {esAdmin && (
-        <input ref={fileRef} type="file" accept="image/*" hidden
-          onChange={e => { const f = e.target.files?.[0]; if (f) onCambiarPortada(item.id, f, item.tipo); e.target.value = ''; }} />
-      )}
 
       {/* Info */}
       <div className="p-3 flex items-end gap-2 flex-1 min-w-0">
@@ -130,13 +110,7 @@ const ItemCard = memo(function ItemCard({ item, lista, esAdmin, subiendoPortadaI
               </select>
             ) : <span>{estadoLabel(item.estado)}</span>}
           </div>
-          {editandoTitulo ? (
-            <input autoFocus aria-label="Título" className="w-full bg-gray-800 border border-violet-700 rounded px-1.5 text-sm font-semibold text-gray-100 outline-none"
-              value={tituloEdit} onChange={e => setTituloEdit(e.target.value)} onBlur={confirmarTitulo}
-              onKeyDown={e => { if (e.key === 'Enter') confirmarTitulo(); if (e.key === 'Escape') setEditandoTitulo(false); }} />
-          ) : (
-            <div className="text-sm font-semibold text-gray-100 truncate" title={item.titulo}>{item.titulo}</div>
-          )}
+          <div className="text-sm font-semibold text-gray-100 truncate" title={item.titulo}>{item.titulo}</div>
           <div className="flex items-center gap-2">
             <Estrellas rating={item.rating} onChange={esAdmin ? v => onRating(item, v) : undefined} />
             {item.fecha_finalizado && (
@@ -149,7 +123,7 @@ const ItemCard = memo(function ItemCard({ item, lista, esAdmin, subiendoPortadaI
         {esAdmin && (
           <div className="flex gap-1 shrink-0">
             <button aria-label="Marcar en progreso" title="Marcar en progreso" className={`${accionCls} text-violet-400`} onClick={() => onEstado(item, 'en_progreso')}><Play className="w-3.5 h-3.5 fill-current" /></button>
-            <button aria-label="Editar título" title="Editar título" className={`${accionCls} text-gray-400`} onClick={iniciarEditTitulo}><Pencil className="w-3.5 h-3.5" /></button>
+            <button aria-label="Editar" title="Editar título, plataforma y portada" className={`${accionCls} text-gray-400`} onClick={() => onEditar(item)}><Pencil className="w-3.5 h-3.5" /></button>
             <button aria-label="Eliminar" title="Eliminar" className={`${accionCls} text-rose-400`} onClick={() => onEliminar(item)}><Trash2 className="w-3.5 h-3.5" /></button>
           </div>
         )}
@@ -179,7 +153,10 @@ export function Entretenimiento() {
   const [guardando, setGuardando]     = useState(false);
   const [error, setError]             = useState<string | null>(null);
   const [confirmItem, setConfirmItem] = useState<EntretenimientoItem | null>(null);
-  const [subiendoPortadaId, setSubiendoPortadaId] = useState<string | null>(null);
+  const [viendo, setViendo]           = useState<EntretenimientoItem | null>(null);
+  const [editando, setEditando]       = useState<EntretenimientoItem | null>(null);
+  const [edicion, setEdicion]         = useState({ titulo: '', plataforma: '', archivo: null as File | null });
+  const [errorEdicion, setErrorEdicion] = useState<string | null>(null);
 
   async function cargar() {
     try {
@@ -220,24 +197,38 @@ export function Entretenimiento() {
 
   async function subirPortada(itemId: string, file: File, tipo: string) {
     const { data: { session } } = await supabase.auth.getSession();
-    if (!session) return;
+    if (!session) return false;
     const compressed = await compressImage(file, 900, 0.82);
     const fd = new FormData();
     fd.append('item_id', itemId);
     fd.append('portada', compressed);
     fd.append('tipo', tipo);
-    await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/subir-portada-entretenimiento`, {
+    const r = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/subir-portada-entretenimiento`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${session.access_token}`, apikey: import.meta.env.VITE_SUPABASE_ANON_KEY as string },
       body: fd,
-    });
+    }).catch(() => null);
+    return !!r?.ok;
   }
 
-  async function cambiarPortadaCard(itemId: string, file: File, tipo: string) {
-    setSubiendoPortadaId(itemId);
-    await subirPortada(itemId, file, tipo);
-    setSubiendoPortadaId(null);
+  const abrirEdicion = useCallback((item: EntretenimientoItem) => {
+    setEdicion({ titulo: item.titulo, plataforma: item.plataforma ?? '', archivo: null });
+    setErrorEdicion(null);
+    setEditando(item);
+  }, []);
+
+  async function guardarEdicion() {
+    if (!editando) return;
+    if (!edicion.titulo.trim()) { setErrorEdicion('El título es obligatorio'); return; }
+    setGuardando(true); setErrorEdicion(null);
+    const { error: err } = await supabase.from('entretenimiento')
+      .update({ titulo: edicion.titulo.trim(), plataforma: edicion.plataforma || null }).eq('id', editando.id);
+    const subida = !err && edicion.archivo ? await subirPortada(editando.id, edicion.archivo, editando.tipo) : true;
+    setGuardando(false);
+    if (err) { setErrorEdicion(err.message); return; }
     cargar();
+    if (!subida) { setErrorEdicion('Se guardaron los datos, pero la imagen no se pudo subir'); return; }
+    setEditando(null);
   }
 
   const actualizarEstado = useCallback(async (item: EntretenimientoItem, estado: EstadoEntretenimiento) => {
@@ -250,11 +241,6 @@ export function Entretenimiento() {
   const actualizarRating = useCallback(async (item: EntretenimientoItem, rating: number) => {
     await supabase.from('entretenimiento').update({ rating }).eq('id', item.id);
     setItems(p => p.map(i => i.id === item.id ? { ...i, rating } : i));
-  }, []);
-
-  const actualizarTitulo = useCallback(async (item: EntretenimientoItem, titulo: string) => {
-    await supabase.from('entretenimiento').update({ titulo }).eq('id', item.id);
-    setItems(p => p.map(i => i.id === item.id ? { ...i, titulo } : i));
   }, []);
 
   async function eliminar() {
@@ -283,16 +269,14 @@ export function Entretenimiento() {
     [items],
   );
 
-  const onCambiarPortada = useCallback((id: string, file: File, tipo: string) => cambiarPortadaCard(id, file, tipo), []);
-
   const cardProps: Omit<CardProps, 'item' | 'lista'> = useMemo(() => ({
-    esAdmin, subiendoPortadaId,
+    esAdmin,
     onEliminar: setConfirmItem,
-    onCambiarPortada,
     onEstado: actualizarEstado,
     onRating: actualizarRating,
-    onRenombrar: actualizarTitulo,
-  }), [esAdmin, subiendoPortadaId, onCambiarPortada, actualizarEstado, actualizarRating, actualizarTitulo]);
+    onVer: setViendo,
+    onEditar: abrirEdicion,
+  }), [esAdmin, actualizarEstado, actualizarRating, abrirEdicion]);
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
@@ -439,6 +423,29 @@ export function Entretenimiento() {
           )}
         </div>
       )}
+
+      <VisorImagen src={viendo?.url_portada ?? null} titulo={viendo?.titulo ?? ''} onClose={() => setViendo(null)}
+        detalle={viendo ? [SINGULAR[viendo.tipo], viendo.plataforma, estadoLabel(viendo.estado), viendo.rating ? '★'.repeat(viendo.rating) : null].filter(Boolean).join(' · ') : undefined} />
+
+      <Modal open={!!editando} titulo="Editar título" onClose={() => setEditando(null)}>
+        {editando && (<>
+          <Field label="Título">
+            <input className={inputCls} value={edicion.titulo} onChange={e => setEdicion({ ...edicion, titulo: e.target.value })} />
+          </Field>
+          <Field label="Plataforma">
+            <select className={selectCls} value={edicion.plataforma} onChange={e => setEdicion({ ...edicion, plataforma: e.target.value })}>
+              <option value="">Sin especificar</option>
+              {PLATAFORMAS[editando.tipo].map(p => <option key={p} value={p}>{p}</option>)}
+            </select>
+          </Field>
+          <Field label={editando.url_portada ? 'Cambiar portada' : 'Agregar portada'}>
+            <input type="file" accept="image/*" className="text-xs text-gray-400 file:mr-3 file:rounded-lg file:border-0 file:bg-gray-800 file:px-3 file:py-2 file:text-gray-200 file:cursor-pointer"
+              onChange={e => setEdicion({ ...edicion, archivo: e.target.files?.[0] ?? null })} />
+          </Field>
+          {errorEdicion && <p className="text-xs text-rose-400">{errorEdicion}</p>}
+          <Btn variant="primary" onClick={guardarEdicion} disabled={guardando}>{guardando ? 'Guardando...' : 'Guardar cambios'}</Btn>
+        </>)}
+      </Modal>
 
       <ConfirmDialog
         open={!!confirmItem}
