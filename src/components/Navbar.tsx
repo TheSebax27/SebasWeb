@@ -106,7 +106,7 @@ export default function Navbar() {
             <div className="flex flex-wrap items-center justify-center gap-x-0.5 gap-y-2 py-1">
               {linksVisibles.map(l => (
                 <NavLink key={l.to} to={l.to}
-                  className={({ isActive }) => `relative flex items-center gap-1.5 px-2 min-[1200px]:px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={({ isActive }) => `relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                     isActive ? (l.to === '/entretenimiento' ? 'bg-violet-600 text-white' : 'bg-emerald-950/70 text-emerald-300 ring-1 ring-emerald-900') : 'text-gray-400 hover:text-gray-100'}`}>
                   {({ isActive }) => (<>
                     {isActive && l.icono && <l.icono className="w-3.5 h-3.5" />}
@@ -128,7 +128,7 @@ export default function Navbar() {
               <span className="relative w-8 h-8 rounded-full bg-emerald-950 border border-emerald-700 flex items-center justify-center text-xs font-bold text-gray-50">
                 {iniciales}
               </span>
-              <span className="hidden sm:block lg:hidden min-[1280px]:block text-[11px] text-gray-200 truncate max-w-[180px]">{perfil?.email}</span>
+              <span className="hidden sm:block lg:hidden xl:block text-[11px] text-gray-200 truncate max-w-[180px]">{perfil?.email}</span>
               <ChevronDown className={`hidden sm:block w-3 h-3 text-gray-500 transition-transform ${abierto === 'usuario' ? 'rotate-180' : ''}`} />
             </button>
 
