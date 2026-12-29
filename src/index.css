@@ -2,44 +2,44 @@
 
 /* ══════════════════════════════════════════════════════════════
    SEBAS WEB — sistema de diseño
-   Identidad: tinta cálida casi negra + dorado envejecido + papel
-   crema. Nace de la portada de acceso (vidrio esmerilado sobre
-   un collage de cómic) y se repite en toda la app.
+   Identidad: negro neutro + rojo vivo + tarjetas con
+   resplandor de color por sección. Títulos en Inter negrita.
    ══════════════════════════════════════════════════════════════ */
 @theme {
   /* -- Tinta (reemplaza la escala "gray") ------------------------ */
-  --color-gray-50:  #F8F3E8;
-  --color-gray-100: #EFE7D3;
-  --color-gray-200: #DED0AF;
-  --color-gray-300: #C7B78C;
-  --color-gray-400: #A5987A;
-  --color-gray-500: #877A62;
-  --color-gray-600: #6B5F4B;
-  --color-gray-700: #493F30;
-  --color-gray-800: #302921;
-  --color-gray-900: #1D1712;
-  --color-gray-950: #100C09;
+  --color-gray-50:  #F7F7F8;
+  --color-gray-100: #EAEAED;
+  --color-gray-200: #D6D6DB;
+  --color-gray-300: #B9B9C1;
+  --color-gray-400: #9C9CA6;
+  --color-gray-500: #7C7C87;
+  --color-gray-600: #5E5E69;
+  --color-gray-700: #393941;
+  --color-gray-800: #27272E;
+  --color-gray-900: #18181D;
+  --color-gray-950: #0E0E12;
 
   /* -- Carmesí (reemplaza la escala "emerald" — acento principal) - */
   --color-emerald-50:  #FFF1F2;
   --color-emerald-100: #FFE0E3;
   --color-emerald-200: #FFC0C8;
-  --color-emerald-300: #FF8FA0;
-  --color-emerald-400: #F05070;
-  --color-emerald-500: #C8102E;
-  --color-emerald-600: #A80D26;
+  --color-emerald-300: #FF8A9C;
+  --color-emerald-400: #FF5470;
+  --color-emerald-500: #E11D42;
+  --color-emerald-600: #BE1537;
   --color-emerald-700: #870A1E;
   --color-emerald-800: #650715;
   --color-emerald-900: #3A040C;
   --color-emerald-950: #220208;
 
   /* -- Salvia (verde apagado, solo para estados "éxito") --------- */
-  --color-sage-400: #8FAF64;
-  --color-sage-900: #23300F;
-  --color-sage-950: #16200D;
+  --color-sage-400: #34D399;
+  --color-sage-900: #0B3B2B;
+  --color-sage-950: #06241A;
 
-  --font-serif: 'Fraunces', Georgia, serif;
+  --font-serif: 'Inter', system-ui, sans-serif;
   --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-brand: 'Fraunces', Georgia, serif;
 }
 
 @layer base {
@@ -47,8 +47,8 @@
 
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #100C09;
-    color: #F8F3E8;
+    background-color: #0E0E12;
+    color: #F7F7F8;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -65,8 +65,8 @@
 }
 
 ::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: #1D1712; }
-::-webkit-scrollbar-thumb { background: #493F30; border-radius: 99px; }
+::-webkit-scrollbar-track { background: #18181D; }
+::-webkit-scrollbar-thumb { background: #393941; border-radius: 99px; }
 
 .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
@@ -78,7 +78,7 @@
   -webkit-box-orient: vertical;
 }
 
-.font-serif { font-family: 'Fraunces', Georgia, serif; font-optical-sizing: auto; }
+.font-serif { font-family: 'Inter', system-ui, sans-serif; font-weight: 700; }
 
 /* -- Grano fotográfico ambiental, muy sutil, sobre toda la app -- */
 .grain {
@@ -93,15 +93,15 @@
 
 /* -- Vidrio esmerilado: la firma visual repetida en toda la app - */
 .glass {
-  background: linear-gradient(160deg, rgba(248,243,232,0.06), rgba(248,243,232,0.02));
-  border: 1px solid rgba(248,243,232,0.09);
+  background: linear-gradient(160deg, rgba(226,232,240,0.06), rgba(226,232,240,0.02));
+  border: 1px solid rgba(226,232,240,0.09);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
 }
 
 .glass-strong {
-  background: linear-gradient(165deg, rgba(29,23,18,0.86), rgba(16,12,9,0.92));
-  border: 1px solid rgba(248,243,232,0.10);
+  background: linear-gradient(165deg, rgba(27,27,33,0.88), rgba(20,20,25,0.94));
+  border: 1px solid rgba(226,232,240,0.10);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
 }
@@ -109,8 +109,8 @@
 /* -- Sello destello: la marca que aparece en login, navbar y ---- */
 /* -- encabezados de página --------------------------------------- */
 @keyframes glow {
-  0%, 100% { box-shadow: 0 0 8px 0 rgba(200,16,46,.35); }
-  50%       { box-shadow: 0 0 18px 3px rgba(200,16,46,.55); }
+  0%, 100% { box-shadow: 0 0 8px 0 rgba(225,29,66,.35); }
+  50%       { box-shadow: 0 0 18px 3px rgba(225,29,66,.55); }
 }
 .nav-glow { animation: glow 3s ease-in-out infinite; }
 
@@ -148,9 +148,9 @@
 .img-shimmer {
   background: linear-gradient(
     100deg,
-    rgba(248,243,232,0.04) 30%,
-    rgba(248,243,232,0.10) 50%,
-    rgba(248,243,232,0.04) 70%
+    rgba(226,232,240,0.04) 30%,
+    rgba(226,232,240,0.10) 50%,
+    rgba(226,232,240,0.04) 70%
   );
   background-size: 250% 100%;
   animation: img-shimmer 1.6s ease-in-out infinite;
@@ -169,7 +169,7 @@
 .skeleton {
   position: relative;
   overflow: hidden;
-  background: rgba(248,243,232,0.045);
+  background: rgba(226,232,240,0.045);
 }
 .skeleton::after {
   content: '';
@@ -178,7 +178,7 @@
   background: linear-gradient(
     100deg,
     transparent 30%,
-    rgba(248,243,232,0.09) 50%,
+    rgba(226,232,240,0.09) 50%,
     transparent 70%
   );
   background-size: 250% 100%;
@@ -194,8 +194,8 @@
 }
 .card-lift:hover {
   transform: translateY(-2px);
-  border-color: rgba(200,16,46,0.35);
-  box-shadow: 0 12px 32px -12px rgba(0,0,0,0.5), 0 0 0 1px rgba(200,16,46,0.08);
+  border-color: rgba(225,29,66,0.35);
+  box-shadow: 0 12px 32px -12px rgba(0,0,0,0.5), 0 0 0 1px rgba(225,29,66,0.08);
 }
 
 /* -- Dialog animations (Radix UI) -------------------------------- */
@@ -208,3 +208,19 @@
 .dialog-overlay[data-state="closed"] { animation: dialog-overlay-out 120ms ease; }
 .dialog-content[data-state="open"]   { animation: dialog-content-in  200ms cubic-bezier(0.16,1,0.3,1); }
 .dialog-content[data-state="closed"] { animation: dialog-content-out 140ms ease; }
+
+/* -- Cuadrícula tenue de fondo ----------------------------------- */
+.cuadricula {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(226,232,240,0.028) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(226,232,240,0.028) 1px, transparent 1px);
+  background-size: 40px 40px;
+}
+
+/* Aparece solo si la carga tarda, para evitar destellos */
+.cargando { opacity: 0; animation: aparecer 0.3s ease 0.2s forwards; }
+@keyframes aparecer { to { opacity: 1; } }

@@ -4,7 +4,7 @@ import { supabase } from '../supabaseClient';
 import { compressImage } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { Modulo, Submodulo, SubmoduloFoto } from '../types';
-import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, Icon, LazyImage, Skeleton, inputCls, textareaCls } from '../components/UI';
+import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, Icon, LazyImage, Skeleton, inputCls, textareaCls, Cargando } from '../components/UI';
 
 const FOTOS_POR_PAG = 12;
 
@@ -185,7 +185,7 @@ export function SubmoduloDetalle() {
     await cargarFotos(paginaDespues, busqueda);
   }
 
-  if (!submodulo) return <div className="max-w-5xl mx-auto px-6 py-8"><p className="text-sm text-gray-600">Cargando...</p></div>;
+  if (!submodulo) return <Cargando />;
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">

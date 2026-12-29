@@ -50,9 +50,11 @@ interface PageHeaderProps {
   title: string;
   sub?: string;
   actions?: React.ReactNode;
+  junto?: React.ReactNode;
+  serif?: boolean;
 }
 
-export function PageHeader({ num, title, sub, actions }: PageHeaderProps) {
+export function PageHeader({ num, title, sub, actions, junto, serif }: PageHeaderProps) {
   return (
     <div className="mb-8 pb-6 border-b border-gray-800/70">
       <div className="flex items-end justify-between gap-4 flex-wrap">
@@ -61,8 +63,8 @@ export function PageHeader({ num, title, sub, actions }: PageHeaderProps) {
             <Icon.Sparkle className="w-3 h-3 text-emerald-500" />
             <p className="text-[10px] font-semibold tracking-[0.22em] uppercase text-emerald-500/80">{num}</p>
           </div>
-          <h1 className="font-serif text-3xl sm:text-4xl text-gray-50 tracking-tight leading-none">{title}</h1>
-          {sub && <p className="mt-2.5 text-sm text-gray-500 leading-relaxed">{sub}</p>}
+          <h1 className={cn(serif ? 'font-brand font-semibold' : 'font-serif', 'text-3xl sm:text-4xl text-gray-50 tracking-tight leading-none')}>{title}</h1>
+          {sub && <div className="mt-2.5 flex items-center gap-3 flex-wrap"><p className="text-sm text-gray-500 leading-relaxed">{sub}</p>{junto}</div>}
         </div>
         {actions && <div className="flex items-center gap-2 flex-wrap">{actions}</div>}
       </div>
@@ -84,7 +86,7 @@ export function Btn({ variant = 'ghost', size = 'md', className = '', children, 
         'disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap select-none',
         {
           // primary — dorado cálido
-          'bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-gray-50 border border-emerald-500/80 hover:border-emerald-400 shadow-[0_1px_12px_-3px_rgba(200,16,46,0.45)] hover:shadow-[0_2px_18px_-3px_rgba(200,16,46,0.6)]':
+          'bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-gray-50 border border-emerald-500/80 hover:border-emerald-400 shadow-[0_1px_12px_-3px_rgba(225,29,66,0.45)] hover:shadow-[0_2px_18px_-3px_rgba(225,29,66,0.6)]':
             variant === 'primary',
           // dark
           'bg-gray-900 hover:bg-gray-800 active:bg-gray-950 text-gray-100 border border-gray-700 hover:border-gray-600':
@@ -272,5 +274,19 @@ export function ConfirmDialog({ open, title, message, confirmLabel = 'Eliminar',
         </DialogPrimitive.Content>
       </DialogPrimitive.Portal>
     </DialogPrimitive.Root>
+  );
+}
+
+/* ── Cargando: el logo con un anillo girando ── */
+export function Cargando({ pantalla = false }: { pantalla?: boolean }) {
+  return (
+    <div role="status" aria-label="Cargando" className={cn('cargando flex w-full items-center justify-center', pantalla ? 'min-h-screen' : 'min-h-[60vh]')}>
+      <div className="relative w-16 h-16 flex items-center justify-center">
+        <span className="absolute inset-0 rounded-full border-2 border-gray-800 border-t-emerald-500 animate-spin" />
+        <span className="w-9 h-9 rounded-lg bg-emerald-500 flex items-center justify-center text-gray-50 shadow-[0_0_24px_-2px_rgba(225,29,66,0.9)] animate-pulse">
+          <Icon.Sparkle className="w-5 h-5" />
+        </span>
+      </div>
+    </div>
   );
 }

@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import { Calendar, Check, ChevronDown, Dumbbell, Plus, SquarePen } from 'lucide-react';
+import { fechaLocal } from '../lib/utils';
 import { supabase } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { Rutina, DiaRutina, EjercicioRutina } from '../types';
@@ -33,6 +35,50 @@ function UnitToggle({ value, onChange }: { value: 'kg' | 'lbs'; onChange: (u: 'k
   );
 }
 
+/* ── Formulario de peso (reutilizado en crear y editar) ── */
+function CampoPeso({ valor, unidad, onChange }: {
+  valor: string;
+  unidad: 'kg' | 'lbs';
+  onChange: (campo: 'peso' | 'unidad', v: string) => void;
+}) {
+  const num = parseFloat(valor);
+  const preview = !isNaN(num) && num > 0
+    ? (unidad === 'kg' ? `= ${kgToLbs(num)} lbs` : `= ${lbsToKg(num)} kg`)
+    : null;
+
+  return (
+    <Field label="Peso">
+      <div className="flex gap-2 items-center">
+        <input className={inputCls} type="number" placeholder="—" style={{ width: 80 }}
+          value={valor} onChange={e => onChange('peso', e.target.value)} />
+        <UnitToggle value={unidad} onChange={u => onChange('unidad', u)} />
+        {preview && <span className="text-[11px] text-gray-600 whitespace-nowrap">{preview}</span>}
+      </div>
+    </Field>
+  );
+}
+
+/* ── Entrenos registrados con "Iniciar" (se guardan en este dispositivo) ── */
+type Entrenos = Record<string, string[]>; // rutina -> fechas YYYY-MM-DD
+const LLAVE = 'sebasweb:entrenos';
+function leerEntrenos(): Entrenos {
+  try { return JSON.parse(localStorage.getItem(LLAVE) ?? '{}'); } catch { return {}; }
+}
+function lunesDeEstaSemana() {
+  const d = new Date();
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return fechaLocal(d);
+}
+function textoUltimo(fecha: string | undefined) {
+  if (!fecha) return 'Sin registro';
+  if (fecha === fechaLocal()) return 'Hoy';
+  return new Date(fecha + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' });
+}
+
+function Dato({ children }: { children: React.ReactNode }) {
+  return <div className="flex items-center gap-2 bg-gray-900/70 border border-gray-800 rounded-xl px-4 py-3.5 text-sm text-gray-400">{children}</div>;
+}
+
 export function Gym() {
   const { puedeEditar } = useAuth();
   const canEdit = puedeEditar('gym');
@@ -42,6 +88,8 @@ export function Gym() {
   const [diaSelId, setDiaSelId]       = useState<string | null>(null);
   const [ejercicios, setEjercicios]   = useState<EjercicioRutina[]>([]);
   const [cargando, setCargando]       = useState(true);
+  const [todosDias, setTodosDias]     = useState<DiaRutina[]>([]);
+  const [entrenos, setEntrenos]       = useState<Entrenos>(leerEntrenos);
   const [showFR, setShowFR] = useState(false);
   const [showFD, setShowFD] = useState(false);
   const [showFE, setShowFE] = useState(false);
@@ -57,6 +105,8 @@ export function Gym() {
   async function cargarRutinas() {
     try {
       const { data } = await supabase.from('rutinas').select('*').order('creado_en');
+      const { data: d } = await supabase.from('dias_rutina').select('*').order('orden');
+      setTodosDias((d as DiaRutina[]) ?? []);
       setRutinas((data as Rutina[]) ?? []);
     } finally {
       setCargando(false);
@@ -103,12 +153,12 @@ export function Gym() {
       .insert({ rutina_id: rutinaSelId, nombre: formD.nombre.trim(), orden: dias.length })
       .select().single();
     setGuardando(false);
-    if (!error && data) { const n = data as DiaRutina; setDias(p => [...p, n]); setFormD(FD); setShowFD(false); selDia(n.id); }
+    if (!error && data) { const n = data as DiaRutina; setDias(p => [...p, n]); setTodosDias(p => [...p, n]); setFormD(FD); setShowFD(false); selDia(n.id); }
   }
 
   async function eliminarDia(id: string) {
     await supabase.from('dias_rutina').delete().eq('id', id);
-    const nuevos = dias.filter(d => d.id !== id); setDias(nuevos);
+    const nuevos = dias.filter(d => d.id !== id); setDias(nuevos); setTodosDias(p => p.filter(d => d.id !== id));
     if (diaSelId === id) { const p = nuevos[0]?.id ?? null; setDiaSelId(p); if (p) cargarEjs(p); else setEjercicios([]); }
   }
 
@@ -181,34 +231,36 @@ export function Gym() {
     }
   }
 
-  /* ── Formulario de peso (reutilizado en crear y editar) ── */
-  function CampoPeso({ valor, unidad, onChange }: {
-    valor: string;
-    unidad: 'kg' | 'lbs';
-    onChange: (campo: 'peso' | 'unidad', v: string) => void;
-  }) {
-    const num = parseFloat(valor);
-    const preview = !isNaN(num) && num > 0
-      ? (unidad === 'kg' ? `= ${kgToLbs(num)} lbs` : `= ${lbsToKg(num)} kg`)
-      : null;
-
-    return (
-      <Field label="Peso">
-        <div className="flex gap-2 items-center">
-          <input className={inputCls} type="number" placeholder="—" style={{ width: 80 }}
-            value={valor} onChange={e => onChange('peso', e.target.value)} />
-          <UnitToggle value={unidad} onChange={u => onChange('unidad', u)} />
-          {preview && <span className="text-[11px] text-gray-600 whitespace-nowrap">{preview}</span>}
-        </div>
-      </Field>
-    );
+  function iniciar(id: string) {
+    const nuevo = { ...entrenos, [id]: [...new Set([...(entrenos[id] ?? []), fechaLocal()])].slice(-60) };
+    setEntrenos(nuevo);
+    try { localStorage.setItem(LLAVE, JSON.stringify(nuevo)); } catch { /* sin almacenamiento */ }
+    if (rutinaSelId !== id) selRutina(id);
   }
+
+  // Activa: la entrenada más recientemente; si ninguna, la primera.
+  const ultimoDe = (id: string) => entrenos[id]?.[entrenos[id].length - 1];
+  const activa = [...rutinas].sort((a, b) => (ultimoDe(b.id) ?? '').localeCompare(ultimoDe(a.id) ?? ''))[0];
+  const ultimo = activa ? ultimoDe(activa.id) : undefined;
+  const diasActiva = todosDias.filter(d => d.rutina_id === activa?.id).length;
+  const hechos = activa ? (entrenos[activa.id] ?? []).filter(f => f >= lunesDeEstaSemana()).length : 0;
+  const progreso = diasActiva > 0 ? Math.min(100, Math.round((hechos / diasActiva) * 100)) : null;
+  const resumenActivas = activa ? '1 rutina activa' : 'Sin rutina activa';
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
-      <PageHeader num="04 / GYM" title="Gym" sub="Rutinas de entrenamiento"
-        actions={canEdit && <Btn variant="primary" size="sm" onClick={() => setShowFR(f => !f)}>{showFR ? 'Cancelar' : '+ Nueva rutina'}</Btn>}
+      <PageHeader num="04 / GYM" title="Gym" sub="Rutinas de entrenamiento" serif
+        junto={activa && <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-gray-800/60 border border-gray-800 text-gray-400"><Check className="w-3.5 h-3.5" /> {resumenActivas}</span>}
+        actions={canEdit && <Btn variant="primary" size="sm" onClick={() => setShowFR(f => !f)}>{showFR ? 'Cancelar' : <><Plus className="w-3.5 h-3.5" /> Nueva rutina</>}</Btn>}
       />
+
+      {!cargando && rutinas.length > 0 && (
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">
+          <Dato><Dumbbell className="w-4 h-4 text-emerald-400" /><strong className="text-gray-100">{resumenActivas}</strong></Dato>
+          <Dato>Último entreno: <strong className="text-gray-100">{textoUltimo(ultimo)}</strong></Dato>
+          <Dato>Progreso semanal: <strong className="text-gray-100">{progreso === null ? '—' : `${progreso}%`}</strong></Dato>
+        </div>
+      )}
 
       {showFR && (
         <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-800 rounded-xl p-5 mb-5 flex flex-col gap-4 max-w-sm">
@@ -235,16 +287,28 @@ export function Gym() {
       <div className={`flex flex-col gap-3 ${cargando ? 'hidden' : ''}`}>
         {rutinas.map(r => {
           const sel = r.id === rutinaSelId;
+          const susDias = todosDias.filter(d => d.rutina_id === r.id);
           return (
             <div key={r.id} className={`${sel ? '' : 'card-lift'} bg-gray-900/70 backdrop-blur-sm rounded-xl border overflow-hidden ${sel ? 'border-emerald-900' : 'border-gray-800'}`}>
               {/* Rutina header */}
-              <div className="flex items-center px-5 py-4 cursor-pointer hover:bg-gray-800/50 transition-colors gap-3" onClick={() => selRutina(r.id)}>
-                <span className="text-xs text-gray-600">{sel ? '▾' : '▸'}</span>
-                <div className="flex-1">
-                  <span className="text-sm font-semibold text-gray-100">{r.nombre}</span>
-                  {r.descripcion && <span className="ml-2 text-xs text-gray-500">{r.descripcion}</span>}
+              <div className={`flex items-center gap-3 px-4 sm:px-5 py-5 cursor-pointer flex-wrap ${r.id === activa?.id ? 'bg-emerald-950/20' : ''}`} onClick={() => selRutina(r.id)}>
+                <ChevronDown className={`w-4 h-4 text-gray-500 transition-transform ${sel ? '' : '-rotate-90'}`} />
+                <span className="w-10 h-10 rounded-lg bg-emerald-950 border border-emerald-900 flex items-center justify-center text-emerald-400 shrink-0"><Dumbbell className="w-5 h-5" /></span>
+                <div className="flex-1 min-w-[180px]">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-base font-semibold text-gray-100">{r.nombre}</span>
+                    {r.id === activa?.id && <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-orange-950/70 border border-orange-900 text-orange-300">Rutina activa</span>}
+                  </div>
+                  <div className="flex items-center gap-3 flex-wrap mt-1.5 text-xs text-gray-500">
+                    {r.descripcion && <span>{r.descripcion}</span>}
+                    <span className="flex items-center gap-1.5"><Calendar className="w-3.5 h-3.5" />{susDias.length} {susDias.length === 1 ? 'día' : 'días'} / semana</span>
+                    {susDias.length > 0 && <span className="px-2 py-0.5 rounded-md bg-gray-800/60 border border-gray-800">{susDias.map(d => d.nombre).join(' • ')}</span>}
+                  </div>
                 </div>
-                {canEdit && <Btn variant="danger" size="sm" onClick={e => { e.stopPropagation(); setConfirmDel({ kind: 'rutina', id: r.id, nombre: r.nombre }); }}>✕</Btn>}
+                <Btn variant="ghost" size="sm" title="Registra el entreno de hoy" onClick={e => { e.stopPropagation(); iniciar(r.id); }}>
+                  <SquarePen className="w-3.5 h-3.5" /> {ultimoDe(r.id) === fechaLocal() ? 'Entreno de hoy' : 'Iniciar'}
+                </Btn>
+                {canEdit && <Btn variant="danger" size="sm" aria-label="Eliminar rutina" onClick={e => { e.stopPropagation(); setConfirmDel({ kind: 'rutina', id: r.id, nombre: r.nombre }); }}>✕</Btn>}
               </div>
 
               {sel && (

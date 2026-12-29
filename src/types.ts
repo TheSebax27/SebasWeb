@@ -1,6 +1,6 @@
 export type Rol = 'admin' | 'visualizador';
 
-export type SeccionPermiso = 'galeria' | 'finanzas' | 'metas' | 'gym' | 'notas' | 'entretenimiento' | 'eventos';
+export type SeccionPermiso = 'galeria' | 'finanzas' | 'metas' | 'gym' | 'notas' | 'entretenimiento' | 'eventos' | 'inversiones';
 
 export interface PermisosUsuario {
   pestanas: Record<SeccionPermiso, boolean>;
@@ -10,8 +10,8 @@ export interface PermisosUsuario {
 }
 
 export const PERMISOS_DEFAULT: PermisosUsuario = {
-  pestanas: { galeria: true,  finanzas: false, metas: false, gym: false, notas: false, entretenimiento: false, eventos: false },
-  edicion:  { galeria: false, finanzas: false, metas: false, gym: false, notas: false, entretenimiento: false, eventos: false },
+  pestanas: { galeria: true,  finanzas: false, metas: false, gym: false, notas: false, entretenimiento: false, eventos: false, inversiones: false },
+  edicion:  { galeria: false, finanzas: false, metas: false, gym: false, notas: false, entretenimiento: false, eventos: false, inversiones: false },
   modulos_todos: true,
   modulos_ids: [],
 };
@@ -129,6 +129,8 @@ export interface EjercicioRutina {
 }
 
 // Notas
+export type CategoriaNota = 'personal' | 'trabajo' | 'ideas';
+
 export interface Nota {
   id: string;
   titulo: string;
@@ -136,6 +138,11 @@ export interface Nota {
   color: string;
   creado_en: string;
   actualizado_en: string;
+  // Columnas de notas_v2.sql
+  categoria?: CategoriaNota | null;
+  etiqueta?: string | null;
+  favorita?: boolean;
+  fijada?: boolean;
 }
 
 // Préstamos
@@ -225,4 +232,32 @@ export interface Partido {
   url_portada: string | null;
   drive_file_id: string | null;
   creado_en: string;
+}
+
+// Inversiones (compra/venta de divisas)
+export type TipoOperacion = 'compra' | 'venta';
+
+export interface Operacion {
+  id: string;
+  tipo: TipoOperacion;
+  activo: string;
+  moneda: string;
+  cantidad: number;
+  precio: number;
+  comision: number;
+  plataforma: string | null;
+  motivo: string | null;
+  fecha: string;
+  creado_en: string;
+}
+
+export interface ActivoInversion {
+  id: string;
+  activo: string;
+  moneda: string;
+  precio_venta: number | null;
+  precio_compra: number | null;
+  objetivo: number | null;
+  limite: number | null;
+  actualizado_en: string;
 }

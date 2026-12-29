@@ -23,6 +23,7 @@ const Gym             = lazy(() => import('./pages/Gym').then(m => ({ default: m
 const Notas           = lazy(() => import('./pages/Notas').then(m => ({ default: m.Notas })));
 const Entretenimiento = lazy(() => import('./pages/Entretenimiento').then(m => ({ default: m.Entretenimiento })));
 const Eventos         = lazy(() => import('./pages/Eventos').then(m => ({ default: m.Eventos })));
+const Inversiones     = lazy(() => import('./pages/Inversiones').then(m => ({ default: m.Inversiones })));
 const Dashboard       = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
 const SubmoduloDetalle= lazy(() => import('./pages/SubmoduloDetalle').then(m => ({ default: m.SubmoduloDetalle })));
 
@@ -38,9 +39,10 @@ function Layout({ children }: { children: React.ReactNode }) {
   return (
     <>
       <div className="grain" />
+      <div className="cuadricula" />
       <div className="fixed inset-0 z-0 overflow-hidden pointer-events-none">
-        <div className="drift-slow absolute -top-32 left-1/4 w-[36rem] h-[36rem] bg-emerald-500/[0.04] rounded-full blur-3xl" />
-        <div className="drift-slower absolute top-1/2 -right-20 w-[28rem] h-[28rem] bg-emerald-500/[0.03] rounded-full blur-3xl" />
+        <div className="drift-slow absolute -top-32 left-1/4 w-[36rem] h-[36rem] bg-emerald-500/[0.09] rounded-full blur-3xl" />
+        <div className="drift-slower absolute top-1/2 -right-20 w-[28rem] h-[28rem] bg-emerald-500/[0.07] rounded-full blur-3xl" />
       </div>
       <Navbar />
       <main className="relative z-10 pb-20">
@@ -67,7 +69,7 @@ function AuthRoute({ children }: { children: React.ReactNode }) {
   );
 }
 
-function SeccionRoute({ children, seccion }: { children: React.ReactNode; seccion: 'galeria'|'finanzas'|'metas'|'gym'|'notas'|'entretenimiento'|'eventos' }) {
+function SeccionRoute({ children, seccion }: { children: React.ReactNode; seccion: 'galeria'|'finanzas'|'metas'|'gym'|'notas'|'entretenimiento'|'eventos'|'inversiones' }) {
   return (
     <ProtectedRoute seccion={seccion}>
       <Layout>{children}</Layout>
@@ -100,6 +102,7 @@ export default function App() {
             <Route path="/notas"           element={<SeccionRoute seccion="notas"><Notas /></SeccionRoute>} />
             <Route path="/entretenimiento" element={<SeccionRoute seccion="entretenimiento"><Entretenimiento /></SeccionRoute>} />
             <Route path="/eventos"         element={<SeccionRoute seccion="eventos"><Eventos /></SeccionRoute>} />
+            <Route path="/inversiones"     element={<SeccionRoute seccion="inversiones"><Inversiones /></SeccionRoute>} />
 
             {/* Solo admin */}
             <Route path="/usuarios" element={<AdminRoute><Usuarios /></AdminRoute>} />

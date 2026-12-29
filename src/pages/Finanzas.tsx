@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import * as Dialog from '@radix-ui/react-dialog';
+import { ArrowDown, ArrowDownRight, ArrowUp, ArrowUpDown, ArrowUpRight, Calendar, ChevronLeft, ChevronRight, Folder, Plus, Trash2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useAlCambiar } from '../lib/cambios';
 import { fechaLocal } from '../lib/utils';
@@ -33,6 +34,51 @@ function sumarMes(iso: string): string {
 const TIPO_CREDITO_LABEL: Record<TipoCredito, string> = {
   credito: '🏦 Crédito', tarjeta: '💳 Tarjeta', hipoteca: '🏠 Hipoteca', vehiculo: '🚗 Vehículo', otro: '📄 Otro',
 };
+
+/* ── Tarjetas de totales ── */
+function acumulado(txs: Transaccion[], tipo: TipoTransaccion) {
+  let suma = 0;
+  return txs.filter(t => t.tipo === tipo).sort((a, b) => a.fecha.localeCompare(b.fecha))
+    .map(t => (suma += +t.monto));
+}
+
+const TONO_MONTO = {
+  ingreso: { caja: 'border-sage-900 bg-sage-950/70', texto: 'text-sage-400' },
+  gasto:   { caja: 'border-rose-900 bg-rose-950/40', texto: 'text-rose-400' },
+  balance: { caja: 'border-gray-800 bg-gray-900/80', texto: 'text-gray-50' },
+};
+
+function TarjetaMonto({ tono, label, monto, serie = [], porcentaje = null }: {
+  tono: keyof typeof TONO_MONTO; label: string; monto: number; serie?: number[]; porcentaje?: number | null;
+}) {
+  const t = TONO_MONTO[tono];
+  const puntos = [0, ...serie];
+  const max = Math.max(...puntos) || 1;
+  const linea = puntos.map((v, i) => `${(i / (puntos.length - 1)) * 100},${22 - (v / max) * 20}`).join(' ');
+  return (
+    <div className={`rounded-xl border p-4 ${t.caja}`}>
+      <div className={`flex items-center gap-1.5 text-xl font-bold tabular-nums ${t.texto}`}>
+        ${fmt(monto)}
+        {tono === 'ingreso' && <ArrowUpRight className="w-4 h-4" />}
+        {tono === 'gasto' && <ArrowDownRight className="w-4 h-4" />}
+      </div>
+      <div className="flex items-end justify-between gap-2 mt-1 min-h-6">
+        <span className="text-[10px] font-semibold tracking-wider uppercase text-gray-500">{label}</span>
+        {serie.length > 0 && (
+          <svg viewBox="0 0 100 24" preserveAspectRatio="none" className={`w-16 h-6 ${t.texto}`} aria-hidden="true">
+            <polyline points={linea} fill="none" stroke="currentColor" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
+          </svg>
+        )}
+        {porcentaje !== null && (
+          <span title="Parte de los ingresos que no se gastó"
+            className={`text-[10px] font-semibold px-2 py-0.5 rounded-full ${porcentaje >= 0 ? 'bg-sage-950 text-sage-400' : 'bg-rose-950 text-rose-400'}`}>
+            {porcentaje >= 0 ? '+' : ''}{porcentaje.toLocaleString('es', { maximumFractionDigits: 1 })}%
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
 
 /* ── Componente ── */
 export function Finanzas() {
@@ -506,9 +552,9 @@ export function Finanzas() {
         actions={
           canEdit && (tab === 'movimientos' ? (
             <>
-              <Btn variant="ghost" size="sm" onClick={()=>{setShowCats(f=>!f);setShowTx(false);}}>Categorías</Btn>
+              <Btn variant="ghost" size="sm" onClick={()=>{setShowCats(f=>!f);setShowTx(false);}}><Folder className="w-3.5 h-3.5" /> Categorías</Btn>
               <Btn variant="primary" size="sm" onClick={()=>{setShowTx(f=>!f);setShowCats(false);setErrTx(null);}}>
-                {showTx ? 'Cancelar' : '+ Agregar'}
+                {showTx ? 'Cancelar' : <><Plus className="w-3.5 h-3.5" /> Agregar</>}
               </Btn>
             </>
           ) : tab === 'prestamos' ? (
@@ -636,20 +682,23 @@ export function Finanzas() {
             {/* Navegación mes (solo en modo mensual) */}
             {!modoGeneral ? (
               <div className="flex items-center gap-3">
-                <button onClick={mesPrev} className="w-8 h-8 rounded-lg border border-gray-800 flex items-center justify-center text-gray-400 hover:text-gray-200 hover:border-gray-700 transition-colors cursor-pointer">‹</button>
-                <span className="font-serif text-xl text-gray-100 min-w-40 text-center">{MESES[mes]} {anio}</span>
-                <button onClick={mesSig} className="w-8 h-8 rounded-lg border border-gray-800 flex items-center justify-center text-gray-400 hover:text-gray-200 hover:border-gray-700 transition-colors cursor-pointer">›</button>
+                <button aria-label="Mes anterior" onClick={mesPrev} className="w-8 h-8 rounded-lg bg-gray-900/80 border border-gray-800 flex items-center justify-center text-gray-400 hover:text-gray-100 cursor-pointer"><ChevronLeft className="w-4 h-4" /></button>
+                <span className="flex items-center justify-center gap-2 font-brand text-xl font-semibold text-gray-100 min-w-44">
+                  <Calendar className="w-4 h-4 text-gray-500" />{MESES[mes]} {anio}
+                </span>
+                <button aria-label="Mes siguiente" onClick={mesSig} className="w-8 h-8 rounded-lg bg-gray-900/80 border border-gray-800 flex items-center justify-center text-gray-400 hover:text-gray-100 cursor-pointer"><ChevronRight className="w-4 h-4" /></button>
               </div>
             ) : (
-              <span className="font-serif text-xl text-gray-100">Todos los movimientos</span>
+              <span className="font-brand text-xl font-semibold text-gray-100">Todos los movimientos</span>
             )}
           </div>
 
-          {/* Stat tiles */}
-          <div className="grid grid-cols-3 gap-3 mb-8">
-            <StatTile label={modoGeneral ? 'Total ingresos' : 'Ingresos'} value={`$${fmt(ingresos)}`} />
-            <StatTile label={modoGeneral ? 'Total gastos'   : 'Gastos'}   value={`$${fmt(gastos)}`} />
-            <StatTile label={modoGeneral ? 'Balance total'  : 'Balance'}  value={`$${fmt(balance)}`} />
+          {/* Totales */}
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-8">
+            <TarjetaMonto tono="ingreso" label={modoGeneral ? 'Total ingresos' : 'Ingresos'} monto={ingresos} serie={acumulado(txs, 'ingreso')} />
+            <TarjetaMonto tono="gasto"   label={modoGeneral ? 'Total gastos'   : 'Gastos'}   monto={gastos}   serie={acumulado(txs, 'gasto')} />
+            <TarjetaMonto tono="balance" label={modoGeneral ? 'Balance total'  : 'Balance'}  monto={balance}
+              porcentaje={ingresos > 0 ? (balance / ingresos) * 100 : null} />
           </div>
 
           {/* Barra de filtros (solo cuando hay datos o está cargando) */}
@@ -660,7 +709,7 @@ export function Finanzas() {
                 {(['todos','ingreso','gasto'] as const).map(t=>(
                   <button key={t} onClick={()=>setFiltroTipo(t)}
                     className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-all cursor-pointer ${filtroTipo===t
-                      ? t==='ingreso'?'bg-emerald-950 text-emerald-400'
+                      ? t==='ingreso'?'bg-sage-950 text-sage-400'
                       : t==='gasto'?'bg-rose-950 text-rose-400'
                       :'bg-gray-800 text-gray-100'
                       :'text-gray-600 hover:text-gray-400'}`}>
@@ -682,10 +731,10 @@ export function Finanzas() {
               <div className="flex items-center gap-1.5 ml-auto">
                 <span className="text-[10px] text-gray-600 uppercase tracking-wider">Agrupar</span>
                 <div className="flex gap-0.5 bg-gray-900/50 p-0.5 rounded-lg border border-gray-800">
-                  {([['fecha','📅 Fecha'],['categoria','📂 Cat.'],['tipo','↕ Tipo']] as const).map(([k,l])=>(
+                  {([['fecha','Fecha',Calendar],['categoria','Cat.',Folder],['tipo','Tipo',ArrowUpDown]] as const).map(([k,l,Ico])=>(
                     <button key={k} onClick={()=>setAgrupacion(k)}
-                      className={`px-2.5 py-1 text-[11px] font-medium rounded-md transition-all cursor-pointer ${agrupacion===k?'bg-gray-800 text-gray-100':'text-gray-600 hover:text-gray-400'}`}>
-                      {l}
+                      className={`flex items-center gap-1 px-2.5 py-1 text-[11px] font-medium rounded-md transition-all cursor-pointer ${agrupacion===k?'bg-gray-800 text-gray-100':'text-gray-600 hover:text-gray-400'}`}>
+                      <Ico className="w-3 h-3" /> {l}
                     </button>
                   ))}
                 </div>
@@ -736,41 +785,39 @@ export function Finanzas() {
           {!cargTx && grupos.map(grupo=>(
             <div key={grupo.key} className="mb-4">
               <div className="flex items-center gap-2 mb-2">
-                <p className="text-[10px] font-semibold tracking-widest uppercase text-gray-600">{grupo.label}</p>
+                <p className="text-[10px] font-semibold tracking-widest uppercase text-gray-500">{grupo.label}</p>
                 {grupo.totalNum !== undefined && (
-                  <span className={`text-[10px] font-semibold ${grupo.totalNum>=0?'text-emerald-500':'text-rose-500'}`}>
+                  <span className={`text-[10px] font-semibold ${grupo.key==='gasto'||grupo.totalNum<0?'text-rose-400':'text-sage-400'}`}>
                     {grupo.totalNum>=0?'+':''}{fmt(grupo.totalNum)}
                   </span>
                 )}
                 {agrupacion !== 'fecha' && (
-                  <span className="text-[10px] text-gray-700 ml-auto">{grupo.items.length} mov.</span>
+                  <span className="text-[10px] text-gray-600 ml-auto">{grupo.items.length} mov.</span>
                 )}
               </div>
-              <div className="bg-gray-900/70 backdrop-blur-sm border border-gray-800 rounded-xl overflow-hidden">
-                {grupo.items.map((tx,i)=>{
+              <div className="flex flex-col gap-2">
+                {grupo.items.map(tx=>{
                   const cat=tx.categorias_finanzas;
                   const esI=tx.tipo==='ingreso';
                   return (
-                    <div key={tx.id} onClick={()=>setTxDetalle(tx)} className={`flex items-center gap-3 px-4 py-3 hover:bg-gray-800/50 transition-colors cursor-pointer ${i<grupo.items.length-1?'border-b border-gray-800':''}`}>
-                      <div className="w-8 h-8 rounded-full bg-gray-800 flex items-center justify-center text-base shrink-0">
-                        {cat?.emoji??(esI?'↓':'↑')}
+                    <div key={tx.id} onClick={()=>setTxDetalle(tx)} className="flex items-center gap-3 px-4 py-3 bg-gray-900/80 backdrop-blur-sm border border-gray-800 hover:border-gray-700 rounded-xl transition-colors cursor-pointer">
+                      <div className="w-8 h-8 rounded-full bg-gray-800 border border-gray-700 flex items-center justify-center text-base text-gray-300 shrink-0">
+                        {cat?.emoji ?? (esI ? <ArrowDown className="w-4 h-4" /> : <ArrowUp className="w-4 h-4" />)}
                       </div>
                       <div className="flex-1 min-w-0">
-                        <div className="text-sm font-medium text-gray-200">{cat?.nombre??'Sin categoría'}</div>
+                        <div className="text-sm font-semibold text-gray-100">{cat?.nombre??'Sin categoría'}</div>
                         {tx.descripcion && <div className="text-xs text-gray-500 truncate">{tx.descripcion}</div>}
                         {agrupacion !== 'fecha' && (
-                          <div className="text-[10px] text-gray-700">{fmtFecha(tx.fecha)}</div>
+                          <div className="text-[10px] text-gray-600">{fmtFecha(tx.fecha)}</div>
                         )}
                       </div>
-                      <div className={`text-sm font-semibold shrink-0 ${esI?'text-emerald-400':'text-rose-400'}`}>
-                        {esI?'+':'-'}${fmt(+tx.monto)}
+                      <div className={`text-sm font-semibold shrink-0 tabular-nums ${esI?'text-sage-400':'text-rose-400'}`}>
+                        {esI?'+':'-'} ${fmt(+tx.monto)}
                       </div>
                       {canEdit && (
-                        <button onClick={e=>{e.stopPropagation();setConfirmTx(tx);}}
-                          className="text-gray-700 hover:text-rose-400 transition-colors cursor-pointer p-1 shrink-0">
-                          <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" viewBox="0 0 24 24">
-                            <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/>
-                          </svg>
+                        <button aria-label="Eliminar movimiento" onClick={e=>{e.stopPropagation();setConfirmTx(tx);}}
+                          className="w-7 h-7 flex items-center justify-center rounded-lg bg-gray-800/60 border border-gray-800 text-gray-500 hover:text-rose-400 hover:border-rose-900 transition-colors cursor-pointer shrink-0">
+                          <Trash2 className="w-3.5 h-3.5" />
                         </button>
                       )}
                     </div>

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
+import { Clapperboard, Gamepad2, ImagePlus, LayoutGrid, List, Monitor, Pencil, Play, Plus, Search, Trash2 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { compressImage, fechaLocal } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { EntretenimientoItem, TipoEntretenimiento, EstadoEntretenimiento } from '../types';
-import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, StatTile, Icon, LazyImage, Skeleton, inputCls, textareaCls, selectCls } from '../components/UI';
+import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, Icon, LazyImage, Skeleton, inputCls, textareaCls, selectCls } from '../components/UI';
 
 /* ── Constantes ─────────────────────────────────────────── */
 export const TIPOS: { valor: TipoEntretenimiento; label: string; emoji: string }[] = [
@@ -58,6 +59,7 @@ function Estrellas({ rating, onChange }: { rating: number | null; onChange?: (v:
 
 interface CardProps {
   item: EntretenimientoItem;
+  lista: boolean;
   esAdmin: boolean;
   subiendoPortadaId: string | null;
   onEliminar: (item: EntretenimientoItem) => void;
@@ -67,16 +69,24 @@ interface CardProps {
   onRenombrar: (item: EntretenimientoItem, nuevoTitulo: string) => void;
 }
 
-const ItemCard = memo(function ItemCard({ item, esAdmin, subiendoPortadaId, onEliminar, onCambiarPortada, onEstado, onRating, onRenombrar }: CardProps) {
+const ICONO_TIPO = { pelicula: Clapperboard, serie: Monitor, juego: Gamepad2 };
+const SINGULAR: Record<TipoEntretenimiento, string> = { pelicula: 'Película', serie: 'Serie', juego: 'Juego' };
+const FONDO_TIPO: Record<TipoEntretenimiento, string> = {
+  pelicula: 'from-gray-900 via-violet-950/60 to-violet-900/50',
+  serie:    'from-gray-900 via-rose-950/50 to-rose-900/40',
+  juego:    'from-gray-900 via-indigo-950/60 to-indigo-900/50',
+};
+const accionCls = 'w-7 h-7 rounded-lg bg-gray-800/70 border border-gray-700/60 flex items-center justify-center cursor-pointer hover:bg-gray-700 transition-colors';
+
+const ItemCard = memo(function ItemCard({ item, lista, esAdmin, subiendoPortadaId, onEliminar, onCambiarPortada, onEstado, onRating, onRenombrar }: CardProps) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [editandoTitulo, setEditandoTitulo] = useState(false);
   const [tituloEdit, setTituloEdit] = useState('');
-  const tituloRef = useRef<HTMLInputElement>(null);
+  const Ico = ICONO_TIPO[item.tipo];
 
   function iniciarEditTitulo() {
     setTituloEdit(item.titulo);
     setEditandoTitulo(true);
-    setTimeout(() => tituloRef.current?.select(), 0);
   }
 
   function confirmarTitulo() {
@@ -86,127 +96,67 @@ const ItemCard = memo(function ItemCard({ item, esAdmin, subiendoPortadaId, onEl
   }
 
   return (
-    <div className="card-lift bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-gray-700 rounded-xl overflow-hidden flex flex-col group">
+    <div className={`card-lift bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-violet-900 rounded-xl overflow-hidden flex ${lista ? 'items-center' : 'flex-col'}`}>
       {/* Portada */}
-      <div className="relative overflow-hidden" style={{ aspectRatio: '2/3' }}>
-        {item.url_portada ? (
-          <LazyImage src={item.url_portada} alt={item.titulo} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" wrapperClassName="w-full h-full" />
-        ) : (
-          <div className="w-full h-full flex flex-col items-center justify-center bg-gray-900/60 gap-2">
-            <span className="text-4xl opacity-20">{TIPOS.find(t => t.valor === item.tipo)?.emoji}</span>
-            {esAdmin && (
-              <span className="text-[10px] text-gray-700 opacity-0 group-hover:opacity-100 transition-opacity text-center px-2 leading-relaxed">
-                Clic para<br />agregar portada
+      <button type="button" disabled={!esAdmin || subiendoPortadaId === item.id} onClick={() => fileRef.current?.click()}
+        title={esAdmin ? (item.url_portada ? 'Cambiar portada' : 'Agregar portada') : undefined}
+        className={`relative overflow-hidden shrink-0 flex items-center gap-4 p-3 bg-gradient-to-br ${FONDO_TIPO[item.tipo]} ${lista ? 'w-20' : 'w-full h-40'} ${esAdmin ? 'cursor-pointer' : ''}`}>
+        {item.url_portada && !lista && <img src={item.url_portada} alt="" aria-hidden loading="lazy" className="absolute inset-0 w-full h-full object-cover blur-xl opacity-35" />}
+        <span className={`relative shrink-0 rounded-lg overflow-hidden border border-gray-700/70 bg-gray-800/50 ${lista ? 'w-14 h-20' : 'w-[88px] h-full'}`}>
+          {item.url_portada
+            ? <LazyImage src={item.url_portada} alt={item.titulo} className="w-full h-full object-cover" wrapperClassName="w-full h-full" />
+            : <span className="w-full h-full flex items-center justify-center"><Ico className="w-5 h-5 text-gray-600" /></span>}
+        </span>
+        {!lista && !item.url_portada && <Ico className="relative mx-auto w-12 h-12 text-gray-400" strokeWidth={1.5} />}
+        {subiendoPortadaId === item.id && <span className="absolute inset-0 flex items-center justify-center bg-gray-950/70 text-[11px] text-gray-200">Subiendo...</span>}
+        {item.plataforma && !lista && (
+          <span className={`absolute top-2 right-2 text-[10px] font-semibold px-1.5 py-0.5 rounded-md border backdrop-blur-sm ${plataformaCls(item.plataforma)}`}>{item.plataforma}</span>
+        )}
+      </button>
+      {esAdmin && (
+        <input ref={fileRef} type="file" accept="image/*" hidden
+          onChange={e => { const f = e.target.files?.[0]; if (f) onCambiarPortada(item.id, f, item.tipo); e.target.value = ''; }} />
+      )}
+
+      {/* Info */}
+      <div className="p-3 flex items-end gap-2 flex-1 min-w-0">
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center gap-1 text-[11px] text-gray-500">
+            {SINGULAR[item.tipo]} •
+            {esAdmin ? (
+              <select aria-label="Estado" value={item.estado} onChange={e => onEstado(item, e.target.value as EstadoEntretenimiento)}
+                className="bg-transparent outline-none cursor-pointer hover:text-gray-200 max-w-[104px]">
+                {ESTADOS.map(s => <option key={s.valor} value={s.valor} className="bg-gray-900">{s.label}</option>)}
+              </select>
+            ) : <span>{estadoLabel(item.estado)}</span>}
+          </div>
+          {editandoTitulo ? (
+            <input autoFocus aria-label="Título" className="w-full bg-gray-800 border border-violet-700 rounded px-1.5 text-sm font-semibold text-gray-100 outline-none"
+              value={tituloEdit} onChange={e => setTituloEdit(e.target.value)} onBlur={confirmarTitulo}
+              onKeyDown={e => { if (e.key === 'Enter') confirmarTitulo(); if (e.key === 'Escape') setEditandoTitulo(false); }} />
+          ) : (
+            <div className="text-sm font-semibold text-gray-100 truncate" title={item.titulo}>{item.titulo}</div>
+          )}
+          <div className="flex items-center gap-2">
+            <Estrellas rating={item.rating} onChange={esAdmin ? v => onRating(item, v) : undefined} />
+            {item.fecha_finalizado && (
+              <span className="text-[10px] text-gray-600 truncate">
+                {new Date(item.fecha_finalizado + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })}
               </span>
             )}
           </div>
-        )}
-
-        {esAdmin && (
-          <>
-            <button
-              onClick={() => fileRef.current?.click()}
-              disabled={subiendoPortadaId === item.id}
-              className={`absolute inset-0 flex items-center justify-center transition-all cursor-pointer ${item.url_portada ? 'opacity-0 group-hover:opacity-100 bg-gray-950/55' : 'opacity-0 group-hover:opacity-100'}`}
-              title={item.url_portada ? 'Cambiar portada' : 'Agregar portada'}
-            >
-              {subiendoPortadaId === item.id
-                ? <span className="text-[11px] text-gray-200 bg-gray-950/80 px-2 py-1 rounded-lg">Subiendo...</span>
-                : <Icon.Pencil className="w-5 h-5 text-white drop-shadow-lg" />
-              }
-            </button>
-            <input ref={fileRef} type="file" accept="image/*" hidden
-              onChange={e => { const f = e.target.files?.[0]; if (f) onCambiarPortada(item.id, f, item.tipo); e.target.value = ''; }} />
-          </>
-        )}
-
-        {esAdmin && (
-          <button onClick={() => onEliminar(item)}
-            className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 w-7 h-7 bg-gray-950/80 hover:bg-rose-950 rounded-lg flex items-center justify-center text-gray-400 hover:text-rose-400 transition-all cursor-pointer"
-            title="Eliminar">
-            <Icon.Trash className="w-3.5 h-3.5" />
-          </button>
-        )}
-
-        {item.plataforma && (
-          <span className={`absolute bottom-2 left-2 text-[10px] font-semibold px-1.5 py-0.5 rounded-md border backdrop-blur-sm ${plataformaCls(item.plataforma)}`}>
-            {item.plataforma}
-          </span>
-        )}
-      </div>
-
-      {/* Info */}
-      <div className="p-2.5 flex flex-col gap-1.5 flex-1">
-        {editandoTitulo ? (
-          <input
-            ref={tituloRef}
-            className="w-full bg-gray-800 border border-emerald-700 rounded px-1.5 py-0.5 text-xs font-semibold text-gray-100 outline-none"
-            value={tituloEdit}
-            onChange={e => setTituloEdit(e.target.value)}
-            onBlur={confirmarTitulo}
-            onKeyDown={e => { if (e.key === 'Enter') confirmarTitulo(); if (e.key === 'Escape') setEditandoTitulo(false); }}
-            autoFocus
-          />
-        ) : (
-          <div
-            className={`text-xs font-semibold text-gray-100 leading-snug line-clamp-2 ${esAdmin ? 'cursor-text hover:text-emerald-300 transition-colors' : ''}`}
-            onClick={esAdmin ? iniciarEditTitulo : undefined}
-            title={esAdmin ? 'Clic para editar título' : undefined}
-          >
-            {item.titulo}
-          </div>
-        )}
-
-        <div className="flex items-center justify-between gap-1 flex-wrap">
-          <Estrellas rating={item.rating} onChange={esAdmin ? v => onRating(item, v) : undefined} />
-          <span className={`text-[9px] font-semibold px-1.5 py-0.5 rounded-full border ${estadoCls(item.estado)}`}>
-            {estadoLabel(item.estado)}
-          </span>
         </div>
-
-        {item.fecha_finalizado && (
-          <p className="text-[10px] text-gray-700">
-            ✓ {new Date(item.fecha_finalizado + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })}
-          </p>
-        )}
-
         {esAdmin && (
-          <div className="flex gap-1 flex-wrap pt-1.5 border-t border-gray-800/60 mt-auto">
-            {ESTADOS.map(s => (
-              <button key={s.valor} onClick={() => onEstado(item, s.valor)}
-                className={`text-[9px] px-1.5 py-0.5 rounded border cursor-pointer transition-all font-medium flex-1 min-w-0 text-center ${item.estado === s.valor ? s.cls : 'bg-transparent border-gray-800 text-gray-700 hover:border-gray-700 hover:text-gray-500'}`}>
-                {s.label}
-              </button>
-            ))}
+          <div className="flex gap-1 shrink-0">
+            <button aria-label="Marcar en progreso" title="Marcar en progreso" className={`${accionCls} text-violet-400`} onClick={() => onEstado(item, 'en_progreso')}><Play className="w-3.5 h-3.5 fill-current" /></button>
+            <button aria-label="Editar título" title="Editar título" className={`${accionCls} text-gray-400`} onClick={iniciarEditTitulo}><Pencil className="w-3.5 h-3.5" /></button>
+            <button aria-label="Eliminar" title="Eliminar" className={`${accionCls} text-rose-400`} onClick={() => onEliminar(item)}><Trash2 className="w-3.5 h-3.5" /></button>
           </div>
         )}
       </div>
     </div>
   );
 });
-
-interface SeccionProps {
-  tipo: typeof TIPOS[number];
-  items: EntretenimientoItem[];
-  cardProps: Omit<CardProps, 'item'>;
-}
-
-function Seccion({ tipo, items, cardProps }: SeccionProps) {
-  if (items.length === 0) return null;
-  return (
-    <div className="mb-10">
-      <div className="flex items-center gap-3 mb-4">
-        <span className="text-lg leading-none">{tipo.emoji}</span>
-        <span className="text-[11px] font-semibold tracking-[0.18em] uppercase text-gray-400">{tipo.label}</span>
-        <span className="text-[11px] text-gray-700">· {items.length}</span>
-        <div className="flex-1 h-px bg-gray-800" />
-      </div>
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-        {items.map(item => <ItemCard key={item.id} item={item} {...cardProps} />)}
-      </div>
-    </div>
-  );
-}
 
 /* ── Componente principal ───────────────────────────────── */
 const FORM0 = { titulo: '', tipo: 'pelicula' as TipoEntretenimiento, estado: 'quiero' as EstadoEntretenimiento, rating: null as number | null, notas: '', plataforma: '' };
@@ -219,6 +169,9 @@ export function Entretenimiento() {
   const [cargando, setCargando]       = useState(true);
   const [estadoF, setEstadoF]         = useState<EstadoEntretenimiento | 'todos'>('todos');
   const [orden, setOrden]             = useState<Orden>('reciente');
+  const [tipoF, setTipoF]             = useState<TipoEntretenimiento | 'todo'>('todo');
+  const [busqueda, setBusqueda]       = useState('');
+  const [lista, setLista]             = useState(false);
   const [mostrarForm, setMostrarForm] = useState(false);
   const [form, setForm]               = useState(FORM0);
   const [portadaFile, setPortadaFile] = useState<File | null>(null);
@@ -239,11 +192,14 @@ export function Entretenimiento() {
   useEffect(() => { cargar(); }, []);
 
   const filtrados = useMemo(() => {
-    let r = estadoF === 'todos' ? items : items.filter(i => i.estado === estadoF);
+    const texto = busqueda.trim().toLowerCase();
+    let r = items.filter(i => (estadoF === 'todos' || i.estado === estadoF)
+      && (tipoF === 'todo' || i.tipo === tipoF)
+      && (!texto || i.titulo.toLowerCase().includes(texto)));
     if (orden === 'rating') r = [...r].sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0));
     if (orden === 'alfa')   r = [...r].sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
     return r;
-  }, [items, estadoF, orden]);
+  }, [items, estadoF, orden, tipoF, busqueda]);
 
   async function guardar() {
     if (!form.titulo.trim()) { setError('El título es obligatorio'); return; }
@@ -319,13 +275,17 @@ export function Entretenimiento() {
   }
 
   const stats = useMemo(
-    () => TIPOS.map(t => ({ ...t, count: items.filter(i => i.tipo === t.valor).length })),
+    () => TIPOS.map(t => ({
+      ...t,
+      count: items.filter(i => i.tipo === t.valor).length,
+      enProgreso: items.filter(i => i.tipo === t.valor && i.estado === 'en_progreso').length,
+    })),
     [items],
   );
 
   const onCambiarPortada = useCallback((id: string, file: File, tipo: string) => cambiarPortadaCard(id, file, tipo), []);
 
-  const cardProps: Omit<CardProps, 'item'> = useMemo(() => ({
+  const cardProps: Omit<CardProps, 'item' | 'lista'> = useMemo(() => ({
     esAdmin, subiendoPortadaId,
     onEliminar: setConfirmItem,
     onCambiarPortada,
@@ -338,18 +298,35 @@ export function Entretenimiento() {
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
       <PageHeader
         num="06 / ENTRETENIMIENTO"
-        title="Entretenimiento Favorito"
-        sub="Películas, series y juegos que me gustan"
+        title="Entretenimiento"
+        sub="Películas, series y juegos favoritos"
         actions={esAdmin && (
           <Btn variant="primary" size="sm" onClick={() => { setMostrarForm(f => !f); setError(null); }}>
-            {mostrarForm ? 'Cancelar' : '+ Agregar'}
+            {mostrarForm ? 'Cancelar' : <><Plus className="w-3.5 h-3.5" /> Agregar</>}
           </Btn>
         )}
       />
 
       {/* Stats */}
-      <div className="grid grid-cols-3 gap-3 mb-8">
-        {stats.map(s => <StatTile key={s.valor} label={`${s.emoji} ${s.label}`} value={s.count} />)}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-7">
+        {stats.map(s => {
+          const Ico = ICONO_TIPO[s.valor];
+          return (
+            <button key={s.valor} onClick={() => setTipoF(tipoF === s.valor ? 'todo' : s.valor)}
+              className="card-lift text-left rounded-2xl border border-violet-900/70 bg-gradient-to-br from-gray-900 to-violet-950/50 p-5 shadow-[0_0_24px_-12px_rgba(139,92,246,0.8)] cursor-pointer">
+              <div className="flex items-center justify-between">
+                <span className="text-xs uppercase tracking-wider text-gray-400">{s.label}</span>
+                <Ico className="w-5 h-5 text-violet-400" />
+              </div>
+              <div className="flex items-end justify-between mt-2">
+                <span className="text-3xl font-bold text-gray-50 tabular-nums">{s.count}</span>
+                <span title="En progreso" className="flex items-center gap-1 text-[11px] px-2.5 py-0.5 rounded-full bg-violet-950/60 border border-violet-900 text-violet-300">
+                  <Play className="w-3 h-3" />{s.enProgreso}
+                </span>
+              </div>
+            </button>
+          );
+        })}
       </div>
 
       {/* Formulario */}
@@ -406,24 +383,37 @@ export function Entretenimiento() {
         </div>
       )}
 
-      {/* Filtros y orden */}
-      <div className="flex flex-wrap items-center gap-3 mb-8">
-        <div className="flex gap-1.5 flex-wrap">
-          {(['todos', ...ESTADOS.map(s => s.valor)] as const).map(v => (
-            <button key={v} onClick={() => setEstadoF(v as typeof estadoF)}
-              className={`text-xs px-3 py-1.5 rounded-full border cursor-pointer transition-all font-medium ${estadoF === v
-                ? v === 'todos' ? 'bg-gray-600 border-gray-600 text-gray-100' : estadoCls(v as EstadoEntretenimiento)
-                : 'bg-transparent border-gray-800 text-gray-600 hover:border-gray-700 hover:text-gray-400'}`}>
-              {v === 'todos' ? 'Todos' : estadoLabel(v as EstadoEntretenimiento)}
+      {/* Filtros, búsqueda y vista */}
+      <div className="flex flex-wrap items-center gap-3 mb-6">
+        <div className="flex gap-1 p-1 rounded-full bg-gray-900/70 border border-gray-800">
+          {([['todo', 'Todo'], ...TIPOS.map(t => [t.valor, t.label])] as [typeof tipoF, string][]).map(([v, l]) => (
+            <button key={v} onClick={() => setTipoF(v)}
+              className={`text-xs px-3.5 py-1.5 rounded-full font-medium cursor-pointer transition-colors ${tipoF === v ? 'bg-violet-600 text-white' : 'text-gray-400 hover:text-gray-100'}`}>
+              {l}
             </button>
           ))}
         </div>
-        <div className="ml-auto flex items-center gap-2">
-          <span className="text-[10px] text-gray-700 uppercase tracking-wider hidden sm:block">Ordenar</span>
-          {([['reciente', 'Reciente'], ['rating', 'Rating'], ['alfa', 'A–Z']] as [Orden, string][]).map(([v, l]) => (
-            <button key={v} onClick={() => setOrden(v)}
-              className={`text-xs px-2.5 py-1 rounded-lg border cursor-pointer transition-all ${orden === v ? 'bg-gray-700 border-gray-600 text-gray-200' : 'bg-transparent border-gray-800 text-gray-600 hover:text-gray-400'}`}>
-              {l}
+        <select aria-label="Estado" className="text-xs rounded-lg bg-gray-900/70 border border-gray-800 text-gray-400 px-2 py-2 cursor-pointer"
+          value={estadoF} onChange={e => setEstadoF(e.target.value as typeof estadoF)}>
+          <option value="todos">Todos los estados</option>
+          {ESTADOS.map(s => <option key={s.valor} value={s.valor}>{s.label}</option>)}
+        </select>
+        <select aria-label="Ordenar" className="text-xs rounded-lg bg-gray-900/70 border border-gray-800 text-gray-400 px-2 py-2 cursor-pointer"
+          value={orden} onChange={e => setOrden(e.target.value as Orden)}>
+          <option value="reciente">Reciente</option>
+          <option value="rating">Rating</option>
+          <option value="alfa">A–Z</option>
+        </select>
+        <label className="sm:ml-auto flex items-center gap-2 w-full sm:w-52 bg-gray-900/70 border border-gray-800 rounded-lg px-3 py-2 focus-within:border-violet-800">
+          <Search className="w-4 h-4 text-gray-500" />
+          <input className="bg-transparent outline-none text-sm text-gray-100 placeholder-gray-500 w-full" placeholder="Buscar título..." aria-label="Buscar título"
+            value={busqueda} onChange={e => setBusqueda(e.target.value)} />
+        </label>
+        <div className="flex gap-0.5 p-0.5 rounded-lg bg-gray-900/70 border border-gray-800">
+          {([[false, LayoutGrid, 'Cuadrícula'], [true, List, 'Lista']] as const).map(([esLista, Ico, label]) => (
+            <button key={label} aria-label={label} aria-pressed={lista === esLista} onClick={() => setLista(esLista)}
+              className={`p-1.5 rounded-md cursor-pointer ${lista === esLista ? 'bg-gray-800 text-gray-100' : 'text-gray-500 hover:text-gray-300'}`}>
+              <Ico className="w-4 h-4" />
             </button>
           ))}
         </div>
@@ -431,17 +421,23 @@ export function Entretenimiento() {
 
       {/* Contenido */}
       {cargando ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-          {Array.from({ length: 8 }).map((_, i) => (
-            <Skeleton key={i} className="border border-gray-800" style={{ aspectRatio: '2/3' }} />
-          ))}
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="border border-gray-800 h-60" />)}
         </div>
-      ) : filtrados.length === 0 ? (
+      ) : filtrados.length === 0 && (items.length > 0 || !esAdmin) ? (
         <EmptyState message="No hay elementos con estos filtros." />
       ) : (
-        TIPOS.map(tipo => (
-          <Seccion key={tipo.valor} tipo={tipo} items={filtrados.filter(i => i.tipo === tipo.valor)} cardProps={cardProps} />
-        ))
+        <div className={lista ? 'flex flex-col gap-2' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'}>
+          {filtrados.map(item => <ItemCard key={item.id} item={item} lista={lista} {...cardProps} />)}
+          {esAdmin && (
+            <button onClick={() => { setForm({ ...FORM0, tipo: tipoF === 'todo' ? 'pelicula' : tipoF }); setError(null); setMostrarForm(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+              className={`rounded-xl border border-dashed border-gray-700 text-gray-500 hover:text-gray-200 hover:border-violet-700 flex flex-col items-center justify-center gap-2 cursor-pointer ${lista ? 'py-4' : 'min-h-[240px]'}`}>
+              <ImagePlus className="w-7 h-7" />
+              <span className="text-xs">Añadir portada / Foto</span>
+              <span className="text-sm font-semibold text-gray-300">Nuevo título</span>
+            </button>
+          )}
+        </div>
       )}
 
       <ConfirmDialog

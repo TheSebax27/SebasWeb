@@ -1,3 +1,4 @@
+import { Cargando } from './UI';
 import { Navigate } from 'react-router-dom';
 import { ReactNode } from 'react';
 import { useAuth } from '../context/AuthContext';
@@ -12,7 +13,7 @@ interface Props {
 export function ProtectedRoute({ children, rolesPermitidos, seccion }: Props) {
   const { session, perfil, cargando, tieneAcceso } = useAuth();
 
-  if (cargando) return <p>Cargando...</p>;
+  if (cargando) return <Cargando pantalla />;
   if (!session)  return <Navigate to="/login" replace />;
 
   if (rolesPermitidos && (!perfil || !rolesPermitidos.includes(perfil.rol))) {

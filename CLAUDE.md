@@ -8,18 +8,17 @@ App web personal de Sebastián. Dashboard con accesos directos a: galería de ta
 - **Backend:** Supabase (Auth, Postgres con RLS, Edge Functions en Deno/TypeScript)
 - **Almacenamiento fotos:** Google Drive via OAuth2 refresh token
 - **CSS:** Tailwind CSS v4 via `@tailwindcss/vite` (sin `tailwind.config.ts`) — todo el theming vive en `@theme` dentro de `src/index.css`
-- **Tipografía:** Fraunces (`font-serif`, títulos/display) + Inter (UI, body) via Google Fonts en `index.html`
+- **Tipografía:** Inter para todo; `font-serif` quedó como alias de títulos en Inter 700
 - **Iconos:** `lucide-react`
 - **Componentes compartidos:** `src/components/UI.tsx` — `Icon`, `SparkleSeal`, `Wordmark`, `PageHeader`, `Btn`, `Field`, `inputCls`/`selectCls`/`textareaCls`, `Badge`, `StatTile`, `EmptyState`, `Card`, `LazyImage`, `ConfirmDialog`
 - **Deploy:** Vercel (frontend) + Supabase (backend/functions)
 
 ## Sistema de diseño
-El tema es **oscuro** y se define remapeando las escalas de color de Tailwind dentro de `@theme` (no hay clases `.page`/`.card`/`.btn` genéricas — los componentes usan utilidades de Tailwind directamente, apoyándose en los helpers de `UI.tsx`):
+El tema es **oscuro** (negro neutro + rojo vivo, títulos en Inter negrita, marca y mes en Fraunces; barra superior de borde a borde) y se define remapeando las escalas de color de Tailwind dentro de `@theme` (no hay clases `.page`/`.card`/`.btn` genéricas — los componentes usan utilidades de Tailwind directamente, apoyándose en los helpers de `UI.tsx`):
 
-- **`gray-*`** → tinta cálida casi negra / papel crema (`gray-950` #100C09 fondo, `gray-50` #F8F3E8 texto claro). Toda referencia a `gray-900`, `bg-gray-900/60`, etc. en el código usa esta escala remapeada, **no** gris neutro.
-- **`emerald-*`** → carmesí/rojo envejecido (`emerald-500` #C8102E), es el acento principal pese al nombre de la clase (histórico del rediseño). Úsalo para focos, estados activos y CTAs primarios.
+- **`gray-*`** → negro neutro / blanco (`gray-950` #0E0E12 fondo, `gray-50` #F7F7F8 texto). Es una escala remapeada, no el gris de Tailwind.
+- **`emerald-*`** → carmesí/rojo envejecido (`emerald-500` #E11D42), es el acento principal pese al nombre de la clase (histórico del rediseño). Úsalo para focos, estados activos y CTAs primarios.
 - **`sage-*`** (400/900/950) → verde apagado, reservado solo para estados de "éxito" (ej. balance positivo, completado).
-- **Identidad:** "tinta cálida casi negra + dorado envejecido + papel crema", nace del login con vidrio esmerilado sobre un collage tipo cómic y se repite en toda la app.
 - **Clases utilitarias propias:** `.glass` / `.glass-strong` (vidrio esmerilado), `.grain` (textura de ruido), `.drift-slow`/`.drift-slower` (blobs flotantes de fondo), `.page-fade` (fade-in de página), `.scrollbar-none`, `.progress-fill` (barra de Metas), animaciones de diálogo Radix (`.dialog-overlay`, `.dialog-content`).
 - **Responsive:** Navbar con menú hamburguesa en `< md`, dropdown de usuario en vez de lista de acciones.
 
@@ -35,7 +34,13 @@ src/
     ProtectedRoute.tsx       # Guard de rutas por rol y/o por sección (permisos)
     UI.tsx                   # Librería de componentes compartidos (ver arriba)
     CapturaRapida.tsx        # Botón "+" global (atajo N): gasto/ingreso, nota o avance de meta según permisos
+    Radar.tsx                # Panel en vivo de Inversiones: señales, rangos y aciertos pasados
+    Grafico.tsx              # Gráfico 1D-5A y precios Comprar/Vender estimados (dentro del Radar)
+    Cambio.tsx               # Tasas en vivo y convertidor de divisas (Inversiones)
   lib/cambios.ts             # avisarCambio()/useAlCambiar(): recarga la página abierta tras una captura
+  lib/inversiones.ts         # Costo promedio y ganancia realizada/no realizada
+  lib/mercado.ts             # Precio en vivo (Coinbase, cada 10s) e historial diario (exchange-api)
+  lib/senales.ts             # Reexporta supabase/functions/_shared/senales.ts (fuente única de las señales)
   pages/
     Login.tsx                # Página de login
     Dashboard.tsx            # Home — resumen por sección con accesos directos (según permisos)
@@ -45,6 +50,7 @@ src/
     CrearModulo.tsx          # Formulario crear módulo (solo admin)
     Usuarios.tsx             # Gestión de usuarios + permisos granulares (solo admin)
     Finanzas.tsx             # Ingresos/gastos por categoría + créditos + préstamos
+    Inversiones.tsx          # Compra/venta de divisas: posiciones, resultado, reglas propias y tasa de referencia
     Metas.tsx                # Objetivos con barra de progreso y fecha límite
     Gym.tsx                  # Rutinas → días → ejercicios (series/reps/peso en kg o lbs)
     Notas.tsx                # Notas de colores con modal de edición
@@ -66,6 +72,7 @@ supabase/functions/
   eliminar-foto/             # POST {foto_id, tipo: "modulo"|"submodulo"}: borra de Drive + BD
   eliminar-foto-evento/      # POST {item_id, tabla: "conciertos"|"partidos"}
   eliminar-portada-entretenimiento/ # POST {item_id}: borra portada de Drive (BD la borra el cliente)
+  vigilar-precios/           # Cron cada minuto: avisos por Telegram (objetivo, límite, señales)
 
 supabase/
   nuevas_secciones.sql       # Tablas base: transacciones, metas, rutinas, notas, entretenimiento
@@ -74,8 +81,11 @@ supabase/
   finanzas_setup.sql         # Tabla categorias_finanzas + recrear transacciones con categoria_id
   submodulos_setup.sql       # Tablas submodulos y submodulo_fotos
   permisos_setup.sql         # Columna permisos (jsonb) en perfiles — permisos granulares
+  notas_v2.sql               # Notas: categoria, etiqueta, favorita, fijada
   creditos_setup.sql         # Tabla creditos (créditos/deudas con cuotas)
   prestamos_setup.sql        # Tabla prestamos (prestado/recibido a personas)
+  inversiones_setup.sql      # Tablas inversiones_operaciones e inversiones_activos
+  alertas_setup.sql          # Tabla inversiones_alertas + tarea programada (pg_cron)
   conciertos_setup.sql       # Tabla conciertos
   partidos_setup.sql         # Tabla partidos
   entretenimiento_v2.sql     # Agrega portada/plataforma/fecha_finalizado a entretenimiento
@@ -91,6 +101,7 @@ supabase/
 | `/tableros/:id` | ModuloDetalle | Sección `galeria` |
 | `/tableros/:id/submodulos/:subId` | SubmoduloDetalle | Sección `galeria` |
 | `/finanzas` | Finanzas | Sección `finanzas` |
+| `/inversiones` | Inversiones | Sección `inversiones` |
 | `/metas` | Metas | Sección `metas` |
 | `/gym` | Gym | Sección `gym` |
 | `/notas` | Notas | Sección `notas` |
@@ -124,6 +135,12 @@ DRIVE_ENTRETENIMIENTO_FOLDER_ID=
 DRIVE_PELICULAS_FOLDER_ID=
 DRIVE_SERIES_FOLDER_ID=
 DRIVE_JUEGOS_FOLDER_ID=
+
+# Avisos por Telegram (vigilar-precios)
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_CHAT_ID=
+ALERTAS_USUARIO_ID=      # UUID del usuario cuyas inversiones se vigilan
+CRON_SECRET=             # Cadena aleatoria; la misma que se guarda en Vault
 ```
 
 > El refresh token no expira salvo revocación manual en myaccount.google.com/permissions.
@@ -136,7 +153,7 @@ DRIVE_JUEGOS_FOLDER_ID=
 |-------|-------------|
 | `perfiles` | `id` (=auth.uid), `email`, `nombre`, `rol` (admin/visualizador), `activo`, `permisos` (jsonb, ver `PermisosUsuario` en `types.ts`) |
 
-`permisos` tiene forma `{ pestanas: Record<seccion, bool>, edicion: Record<seccion, bool>, modulos_todos: bool, modulos_ids: string[] }`, con secciones: `galeria`, `finanzas`, `metas`, `gym`, `notas`, `entretenimiento`, `eventos`. Resuelto/mergeado con defaults en `AuthContext.resolverPermisos()`.
+`permisos` tiene forma `{ pestanas: Record<seccion, bool>, edicion: Record<seccion, bool>, modulos_todos: bool, modulos_ids: string[] }`, con secciones: `galeria`, `finanzas`, `metas`, `gym`, `notas`, `entretenimiento`, `eventos`, `inversiones`. Resuelto/mergeado con defaults en `AuthContext.resolverPermisos()`.
 
 ### Tableros/Módulos
 | Tabla | Campos clave |
@@ -275,6 +292,7 @@ npx supabase functions deploy eliminar-portada-entretenimiento    --project-ref 
 npx supabase functions deploy crear-modulo                        --project-ref PROJECT_REF
 npx supabase functions deploy crear-submodulo                     --project-ref PROJECT_REF
 npx supabase functions deploy crear-usuario                       --project-ref PROJECT_REF
+npx supabase functions deploy vigilar-precios --no-verify-jwt     --project-ref PROJECT_REF
 ```
 
 ## SQL pendiente de ejecutar en Supabase
@@ -290,3 +308,13 @@ Si es una instalación nueva, ejecutar en orden en el SQL Editor:
 9. `supabase/conciertos_setup.sql` — tabla `conciertos`
 10. `supabase/partidos_setup.sql` — tabla `partidos`
 11. `supabase/entretenimiento_v2.sql` — columnas extra en `entretenimiento`
+12. `supabase/inversiones_setup.sql` — tablas de inversiones (RLS: cada usuario ve solo lo suyo)
+13. `supabase/alertas_setup.sql` — avisos por Telegram (requiere desplegar `vigilar-precios` antes)
+14. `supabase/notas_v2.sql` — categorías, favoritas y fijadas en notas
+
+### Inversiones
+- Operaciones de compra/venta (`inversiones_operaciones`) y precios/reglas por par (`inversiones_activos`); RLS por `usuario_id`, a diferencia del resto de tablas
+- Costo promedio ponderado; los totales nunca mezclan monedas
+- Precio en vivo de Coinbase cada 10 s (solo con la página abierta); la venta se estima restando la mitad del margen de ARQ que el usuario anota
+- Gráfico e historial del Radar: `api/serie.js` (función de Vercel, Yahoo Finance no oficial); si falla, usa Coinbase + exchange-api. No funciona con `npm run dev`
+- No ejecuta operaciones. Las señales son reglas automáticas y se muestran junto a su tasa de acierto pasada
