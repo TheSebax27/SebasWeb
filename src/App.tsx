@@ -28,6 +28,15 @@ const Inversiones     = lazy(() => import('./pages/Inversiones').then(m => ({ de
 const Dashboard       = lazy(() => import('./pages/Dashboard').then(m => ({ default: m.Dashboard })));
 const SubmoduloDetalle= lazy(() => import('./pages/SubmoduloDetalle').then(m => ({ default: m.SubmoduloDetalle })));
 
+/* Con la app ya abierta y quieta, se bajan las secciones más usadas para que abran al instante. */
+function adelantarPaginas() {
+  const conexion = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+  if (conexion?.saveData) return;
+  [() => import('./pages/Finanzas'), () => import('./pages/Entretenimiento'), () => import('./pages/Eventos'),
+    () => import('./pages/Inversiones'), () => import('./pages/Modulos'), () => import('./pages/Metas'),
+    () => import('./pages/Gym'), () => import('./pages/Notas')].forEach(cargar => cargar().catch(() => {}));
+}
+
 function PageFallback() {
   return (
     <div className="flex items-center justify-center h-32">
@@ -37,6 +46,11 @@ function PageFallback() {
 }
 
 function Layout({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    const id = window.setTimeout(adelantarPaginas, 2500);
+    return () => window.clearTimeout(id);
+  }, []);
+
   return (
     <>
       <div className="grain" />

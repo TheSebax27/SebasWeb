@@ -53,3 +53,14 @@ export async function compressImage(file: File, maxDim = 1200, quality = 0.8): P
 export function miniatura(url: string, ancho: number) {
   return url.includes('drive.google.com/thumbnail') ? url.replace(/([?&]sz=w)\d+/, `$1${ancho}`) : url;
 }
+
+/** Ancho que pide el visor, según la pantalla (en pasos de 400 para aprovechar la caché). */
+export function anchoVisor() {
+  const px = window.innerWidth * Math.min(window.devicePixelRatio || 1, 2);
+  return Math.min(1200, Math.ceil(px / 400) * 400);
+}
+
+/** Adelanta la descarga del póster grande al acercar el cursor o tocar. */
+export function precargar(url: string | null) {
+  if (url) new Image().src = miniatura(url, anchoVisor());
+}

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Check, MapPin, CalendarDays, Music, Pencil, Trash2, Trophy, Undo2 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
-import { compressImage, miniatura } from '../lib/utils';
+import { compressImage, miniatura, precargar } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { Concierto, Partido, EstadoAsistencia } from '../types';
 import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, StatTile, LazyImage, Skeleton, Modal, VisorImagen, inputCls, textareaCls } from '../components/UI';
@@ -34,7 +34,7 @@ function TarjetaEvento({ v, tipo, esAdmin, onVer, onEditar, onToggle, onEliminar
   const Ico = tipo === 'conciertos' ? Music : Trophy;
   return (
     <div className="card-lift bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-violet-900 rounded-xl overflow-hidden flex flex-col">
-      <button type="button" disabled={!v.url && !esAdmin} onClick={v.url ? onVer : onEditar}
+      <button type="button" disabled={!v.url && !esAdmin} onClick={v.url ? onVer : onEditar} onPointerEnter={() => precargar(v.url)}
         title={v.url ? 'Ver póster' : esAdmin ? 'Agregar foto' : undefined}
         className={`relative overflow-hidden w-full h-44 flex items-center justify-center p-3 bg-gradient-to-br cursor-pointer disabled:cursor-default ${tipo === 'conciertos' ? 'from-gray-900 via-violet-950/60 to-violet-900/50' : 'from-gray-900 via-rose-950/50 to-rose-900/40'}`}>
         {v.url ? (<>

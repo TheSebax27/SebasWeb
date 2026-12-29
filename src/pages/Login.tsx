@@ -4,8 +4,8 @@ import { supabase, setRecordarSesion } from '../supabaseClient';
 import { useAuth } from '../context/AuthContext';
 import { ChevronDown } from 'lucide-react';
 import { Icon } from '../components/UI';
-import fondo from '../assets/login-fondo.jpg';
-import portada from '../assets/login-portada.jpg';
+import fondo from '../assets/login-fondo.webp';
+import portada from '../assets/login-portada.webp';
 
 export function Login() {
   const { session } = useAuth();

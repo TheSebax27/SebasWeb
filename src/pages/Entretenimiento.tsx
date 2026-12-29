@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
 import { Clapperboard, Gamepad2, ImagePlus, LayoutGrid, List, Monitor, Pencil, Play, Plus, Search, Trash2 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
-import { compressImage, fechaLocal, miniatura } from '../lib/utils';
+import { compressImage, fechaLocal, miniatura, precargar } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { EntretenimientoItem, TipoEntretenimiento, EstadoEntretenimiento } from '../types';
 import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, Icon, LazyImage, Skeleton, Modal, VisorImagen, inputCls, textareaCls, selectCls } from '../components/UI';
@@ -83,7 +83,7 @@ const ItemCard = memo(function ItemCard({ item, lista, esAdmin, onEliminar, onEs
   return (
     <div className={`card-lift bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-violet-900 rounded-xl overflow-hidden flex ${lista ? 'items-center' : 'flex-col'}`}>
       {/* Portada */}
-      <button type="button" disabled={!item.url_portada && !esAdmin} onClick={() => (item.url_portada ? onVer(item) : onEditar(item))}
+      <button type="button" disabled={!item.url_portada && !esAdmin} onClick={() => (item.url_portada ? onVer(item) : onEditar(item))} onPointerEnter={() => precargar(item.url_portada)}
         title={item.url_portada ? 'Ver póster' : esAdmin ? 'Agregar portada' : undefined}
         className={`group relative overflow-hidden shrink-0 flex items-center gap-4 p-3 bg-gradient-to-br ${FONDO_TIPO[item.tipo]} ${lista ? 'w-20' : 'w-full h-40'} cursor-pointer disabled:cursor-default`}>
         {item.url_portada && !lista && <img src={miniatura(item.url_portada, 80)} alt="" aria-hidden loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover blur-xl opacity-35" />}

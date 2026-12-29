@@ -6,7 +6,7 @@ import {
   ShieldCheck, Pencil, Trash2, Check, X as XIcon,
   type LucideProps,
 } from 'lucide-react';
-import { cn, miniatura } from '../lib/utils';
+import { cn, miniatura, anchoVisor } from '../lib/utils';
 
 /* ── Íconos (lucide-react, misma API) ───────────────────────────── */
 export const Icon = {
@@ -326,15 +326,23 @@ export function Modal({ open, titulo, onClose, children }: { open: boolean; titu
 
 /* ── Visor de póster a pantalla grande ── */
 export function VisorImagen({ src, titulo, detalle, onClose }: { src: string | null; titulo: string; detalle?: string; onClose: () => void }) {
+  const [lista, setLista] = useState<string | null>(null);
+  const grande = src ? miniatura(src, anchoVisor()) : '';
+  const cargada = lista === grande;
   return (
     <DialogPrimitive.Root open={!!src} onOpenChange={o => { if (!o) onClose(); }}>
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="dialog-overlay fixed inset-0 z-[60] bg-gray-950/95" />
         <DialogPrimitive.Content aria-describedby={undefined} onClick={onClose}
           className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 p-5 focus:outline-none">
-          {src && <img src={miniatura(src, 80)} alt="" aria-hidden className="absolute inset-0 w-full h-full object-cover blur-3xl opacity-25" />}
-          {src && <img src={miniatura(src, 1200)} alt={titulo} onClick={e => e.stopPropagation()}
-            className="img-reveal relative max-h-[78vh] max-w-full rounded-2xl border border-gray-700/60 shadow-2xl" />}
+          {src && (
+            <div className="relative w-full max-w-5xl h-[75vh]">
+              {/* La miniatura sale al instante; la grande aparece cuando ya llegó completa */}
+              {!cargada && <img src={miniatura(src, 240)} alt="" aria-hidden className="absolute inset-0 w-full h-full object-contain blur-[2px]" />}
+              <img key={grande} src={grande} alt={titulo} onLoad={() => setLista(grande)}
+                className={`absolute inset-0 w-full h-full object-contain transition-opacity duration-200 ${cargada ? 'opacity-100' : 'opacity-0'}`} />
+            </div>
+          )}
           <div className="relative text-center">
             <DialogPrimitive.Title className="text-lg font-bold text-gray-50">{titulo}</DialogPrimitive.Title>
             {detalle && <p className="text-xs text-gray-400 mt-1">{detalle}</p>}
