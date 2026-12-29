@@ -6,7 +6,7 @@ import {
   ShieldCheck, Pencil, Trash2, Check, X as XIcon,
   type LucideProps,
 } from 'lucide-react';
-import { cn } from '../lib/utils';
+import { cn, miniatura } from '../lib/utils';
 
 /* ── Íconos (lucide-react, misma API) ───────────────────────────── */
 export const Icon = {
@@ -203,11 +203,19 @@ interface LazyImageProps {
   wrapperClassName?: string;
   /** 'high' para la primera imagen visible de una grilla/carrusel (LCP). */
   priority?: 'high' | 'low' | 'auto';
+  /** Ancho en pantalla (px): descarga la imagen a ese tamaño, o al doble en pantallas densas. */
+  ancho?: number;
 }
 
-export function LazyImage({ src, alt, className = '', wrapperClassName = '', priority = 'auto' }: LazyImageProps) {
+export function LazyImage({ src, alt, className = '', wrapperClassName = '', priority = 'auto', ancho }: LazyImageProps) {
   const [loaded, setLoaded] = useState(false);
   const [error, setError]   = useState(false);
+  const [intento, setIntento] = useState(0);
+  const [previa, setPrevia]   = useState(src);
+  // Al cambiar de imagen se empieza de cero.
+  if (previa !== src) { setPrevia(src); setLoaded(false); setError(false); setIntento(0); }
+  // Drive a veces rechaza muchas peticiones juntas: se reintenta antes de rendirse.
+  const fallo = () => (intento < 2 ? window.setTimeout(() => setIntento(n => n + 1), 1500 * (intento + 1)) : setError(true));
   return (
     <div className={cn('relative overflow-hidden', wrapperClassName)}>
       {!loaded && !error && (
@@ -219,13 +227,15 @@ export function LazyImage({ src, alt, className = '', wrapperClassName = '', pri
         </div>
       )}
       <img
-        src={src}
+        key={intento}
+        src={ancho ? miniatura(src, ancho) : src}
+        srcSet={ancho ? `${miniatura(src, ancho)} 1x, ${miniatura(src, ancho * 2)} 2x` : undefined}
         alt={alt}
         loading={priority === 'high' ? 'eager' : 'lazy'}
         fetchPriority={priority}
         decoding="async"
         onLoad={() => setLoaded(true)}
-        onError={() => setError(true)}
+        onError={fallo}
         className={cn(loaded && 'img-reveal', !loaded && 'opacity-0', className)}
       />
     </div>

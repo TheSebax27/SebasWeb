@@ -320,6 +320,7 @@ export function ModuloDetalle() {
                   </button>
                 )}
                 <LazyImage
+                  ancho={360}
                   src={f.url_publica ?? ''}
                   alt={f.descripcion ?? modulo.nombre}
                   className="w-full h-full object-cover aspect-square transition-transform duration-500 group-hover:scale-105"

@@ -91,8 +91,8 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-50 glass-strong !border-0 !border-b !border-gray-800">
-      <nav ref={navRef} className="max-w-6xl mx-auto">
-        <div className="flex items-center gap-2 h-16 px-3 sm:px-4">
+      <nav ref={navRef} className="max-w-7xl mx-auto">
+        <div className="flex items-center gap-2 min-h-16 py-2 px-3 sm:px-4">
 
           <Link to="/" className="flex items-center gap-2.5 shrink-0">
             <Logo className="w-9 h-9" />
@@ -101,12 +101,12 @@ export default function Navbar() {
 
           <div className="hidden lg:block w-px h-6 bg-gray-800 mx-1 shrink-0" />
 
-          {/* Links desktop: cápsula con desplazamiento si no caben */}
+          {/* Links desktop: si no caben pasan a otra línea, nunca se cortan */}
           <div className="hidden lg:flex flex-1 min-w-0 justify-center">
-            <div className="flex items-center gap-0.5 overflow-x-auto scrollbar-none py-1">
+            <div className="flex flex-wrap items-center justify-center gap-x-0.5 gap-y-2 py-1">
               {linksVisibles.map(l => (
                 <NavLink key={l.to} to={l.to}
-                  className={({ isActive }) => `relative flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
+                  className={({ isActive }) => `relative flex items-center gap-1.5 px-2 min-[1200px]:px-2.5 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap transition-colors ${
                     isActive ? (l.to === '/entretenimiento' ? 'bg-violet-600 text-white' : 'bg-emerald-950/70 text-emerald-300 ring-1 ring-emerald-900') : 'text-gray-400 hover:text-gray-100'}`}>
                   {({ isActive }) => (<>
                     {isActive && l.icono && <l.icono className="w-3.5 h-3.5" />}
@@ -128,7 +128,7 @@ export default function Navbar() {
               <span className="relative w-8 h-8 rounded-full bg-emerald-950 border border-emerald-700 flex items-center justify-center text-xs font-bold text-gray-50">
                 {iniciales}
               </span>
-              <span className="hidden sm:block lg:hidden xl:block text-[11px] text-gray-200 truncate max-w-[180px]">{perfil?.email}</span>
+              <span className="hidden sm:block lg:hidden min-[1280px]:block text-[11px] text-gray-200 truncate max-w-[180px]">{perfil?.email}</span>
               <ChevronDown className={`hidden sm:block w-3 h-3 text-gray-500 transition-transform ${abierto === 'usuario' ? 'rotate-180' : ''}`} />
             </button>
 

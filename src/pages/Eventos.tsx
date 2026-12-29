@@ -35,7 +35,7 @@ function FotoEvento({ url, esAdmin, subiendo, onFile, emoji }: {
         title={esAdmin ? (url ? 'Cambiar foto' : 'Agregar foto') : undefined}
       >
         {url ? (
-          <LazyImage src={url} alt="" className="w-full h-full object-cover" wrapperClassName="w-full h-full" />
+          <LazyImage ancho={80} src={url} alt="" className="w-full h-full object-cover" wrapperClassName="w-full h-full" />
         ) : (
           <span className="text-2xl opacity-40">{emoji}</span>
         )}

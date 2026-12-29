@@ -301,6 +301,7 @@ export function SubmoduloDetalle() {
                 </button>
               )}
               <LazyImage
+                ancho={360}
                 src={f.url_publica ?? ''}
                 alt={f.descripcion ?? submodulo.nombre}
                 className="w-full h-full object-cover aspect-square transition-transform duration-500 group-hover:scale-105"

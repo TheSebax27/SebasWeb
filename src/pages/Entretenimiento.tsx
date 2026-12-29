@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
 import { Clapperboard, Gamepad2, ImagePlus, LayoutGrid, List, Monitor, Pencil, Play, Plus, Search, Trash2 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
-import { compressImage, fechaLocal } from '../lib/utils';
+import { compressImage, fechaLocal, miniatura } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { EntretenimientoItem, TipoEntretenimiento, EstadoEntretenimiento } from '../types';
 import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, Icon, LazyImage, Skeleton, inputCls, textareaCls, selectCls } from '../components/UI';
@@ -101,10 +101,10 @@ const ItemCard = memo(function ItemCard({ item, lista, esAdmin, subiendoPortadaI
       <button type="button" disabled={!esAdmin || subiendoPortadaId === item.id} onClick={() => fileRef.current?.click()}
         title={esAdmin ? (item.url_portada ? 'Cambiar portada' : 'Agregar portada') : undefined}
         className={`relative overflow-hidden shrink-0 flex items-center gap-4 p-3 bg-gradient-to-br ${FONDO_TIPO[item.tipo]} ${lista ? 'w-20' : 'w-full h-40'} ${esAdmin ? 'cursor-pointer' : ''}`}>
-        {item.url_portada && !lista && <img src={item.url_portada} alt="" aria-hidden loading="lazy" className="absolute inset-0 w-full h-full object-cover blur-xl opacity-35" />}
+        {item.url_portada && !lista && <img src={miniatura(item.url_portada, 80)} alt="" aria-hidden loading="lazy" decoding="async" className="absolute inset-0 w-full h-full object-cover blur-xl opacity-35" />}
         <span className={`relative shrink-0 rounded-lg overflow-hidden border border-gray-700/70 bg-gray-800/50 ${lista ? 'w-14 h-20' : 'w-[88px] h-full'}`}>
           {item.url_portada
-            ? <LazyImage src={item.url_portada} alt={item.titulo} className="w-full h-full object-cover" wrapperClassName="w-full h-full" />
+            ? <LazyImage ancho={120} src={item.url_portada} alt={item.titulo} className="w-full h-full object-cover" wrapperClassName="w-full h-full" />
             : <span className="w-full h-full flex items-center justify-center"><Ico className="w-5 h-5 text-gray-600" /></span>}
         </span>
         {!lista && !item.url_portada && <Ico className="relative mx-auto w-12 h-12 text-gray-400" strokeWidth={1.5} />}
