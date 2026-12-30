@@ -5,8 +5,9 @@ import { compressImage, miniatura, precargar } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { Concierto, Partido, EstadoAsistencia } from '../types';
 import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, StatTile, LazyImage, Skeleton, Modal, VisorImagen, inputCls, textareaCls } from '../components/UI';
+import { AlbumBoletas } from '../components/Boletas';
 
-type TabEventos = 'conciertos' | 'partidos';
+type TabEventos = 'conciertos' | 'partidos' | 'album';
 type TablaEvento = 'conciertos' | 'partidos';
 
 function fmtFecha(iso: string) {
@@ -304,7 +305,7 @@ export function Eventos() {
         num="07 / EVENTOS"
         title="Eventos"
         sub="Conciertos y partidos — los que fui y los que quiero ir"
-        actions={esAdmin && (
+        actions={esAdmin && tab !== 'album' && (
           tab === 'conciertos'
             ? <Btn variant="primary" size="sm" onClick={() => abrirConcierto(null)}>+ Agregar concierto</Btn>
             : <Btn variant="primary" size="sm" onClick={() => abrirPartido(null)}>+ Agregar partido</Btn>
@@ -316,6 +317,7 @@ export function Eventos() {
         {([
           { key: 'conciertos', label: '🎵 Conciertos', badge: statsC.quiero },
           { key: 'partidos',   label: '⚽ Partidos',   badge: statsP.quiero },
+          { key: 'album',      label: '🎟️ Álbum',      badge: 0 },
         ] as const).map(t => (
           <button key={t.key} onClick={() => setTab(t.key)}
             className={`flex-1 py-2 text-xs font-medium rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${tab === t.key ? 'bg-gray-800 text-gray-100 shadow-sm' : 'text-gray-600 hover:text-gray-400'}`}>
@@ -481,6 +483,19 @@ export function Eventos() {
           )}
         </>
       )}
+
+      {/* ══ ÁLBUM DE BOLETAS ══ */}
+      {tab === 'album' && (cargC || cargP ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="border border-gray-800 h-40" />)}
+        </div>
+      ) : (
+        <AlbumBoletas onVer={b => setViendo({ ...b, notas: null, estado: b.fui ? 'fui' : 'quiero_ir' })}
+          boletas={[
+            ...conciertos.map(c => ({ ...vistaConcierto(c), id: c.id, tipo: 'conciertos' as const, fui: c.estado === 'fui' })),
+            ...partidos.map(p => ({ ...vistaPartido(p), id: p.id, tipo: 'partidos' as const, fui: p.estado === 'fui' })),
+          ]} />
+      ))}
 
       {/* Dialogs */}
       <VisorImagen src={viendo?.url ?? null} titulo={viendo?.titulo ?? ''} onClose={() => setViendo(null)}

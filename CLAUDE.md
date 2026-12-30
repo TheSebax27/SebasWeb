@@ -38,6 +38,7 @@ src/
     Grafico.tsx              # Gráfico 1D-5A y precios Comprar/Vender estimados (dentro del Radar)
     SenalViva.tsx            # Tarjeta en vivo: comprar, vender o neutro, con mensajes
     Alertas.tsx              # Alertas de precio (localStorage, por usuario)
+    Boletas.tsx              # Álbum de boletas de conciertos y partidos (Eventos)
     VigiaAlertas.tsx         # Las revisa en toda la app mientras esté abierta
     Cambio.tsx               # Tasas en vivo y convertidor de divisas (Inversiones)
   lib/cambios.ts             # avisarCambio()/useAlCambiar(): recarga la página abierta tras una captura
