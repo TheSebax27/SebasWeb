@@ -27,7 +27,7 @@ export const Icon = {
 /* ── Brand ──────────────────────────────────────────────────────── */
 // El fondo negro de la imagen desaparece con mix-blend-screen sobre el tema oscuro.
 export function Logo({ className }: { className?: string }) {
-  return <img src={logoArana} alt="" aria-hidden className={cn('object-contain mix-blend-screen shrink-0', className)} />;
+  return <img src={logoArana} alt="" aria-hidden className={cn('logo-arana object-contain mix-blend-screen shrink-0', className)} />;
 }
 
 export function SparkleSeal({ size = 'md' }: { size?: 'sm' | 'md' | 'lg' }) {
@@ -92,7 +92,7 @@ export function Btn({ variant = 'ghost', size = 'md', className = '', children, 
         'disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap select-none',
         {
           // primary — dorado cálido
-          'bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-gray-50 border border-emerald-500/80 hover:border-emerald-400 shadow-[0_1px_12px_-3px_rgba(225,29,66,0.45)] hover:shadow-[0_2px_18px_-3px_rgba(225,29,66,0.6)]':
+          'bg-emerald-500 hover:bg-emerald-400 active:bg-emerald-600 text-gray-50 border border-emerald-500/80 hover:border-emerald-400 shadow-[0_1px_12px_-3px_rgb(var(--acento)/0.45)] hover:shadow-[0_2px_18px_-3px_rgb(var(--acento)/0.6)]':
             variant === 'primary',
           // dark
           'bg-gray-900 hover:bg-gray-800 active:bg-gray-950 text-gray-100 border border-gray-700 hover:border-gray-600':

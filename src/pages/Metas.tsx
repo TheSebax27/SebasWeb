@@ -148,7 +148,7 @@ export function Metas() {
       <div className="flex gap-2 flex-wrap mb-6">
         {(['activas','completadas','todas'] as Filtro[]).map(f=>(
           <button key={f} onClick={()=>setFiltro(f)}
-            className={`text-xs px-4 py-2 rounded-full border cursor-pointer transition-all duration-150 font-medium ${filtro===f?'bg-emerald-500 border-emerald-500 text-gray-50 shadow-[0_0_16px_-4px_rgba(225,29,66,0.8)]':'bg-transparent border-gray-700 text-gray-500 hover:border-gray-600 hover:text-gray-300'}`}>
+            className={`text-xs px-4 py-2 rounded-full border cursor-pointer transition-all duration-150 font-medium ${filtro===f?'bg-emerald-500 border-emerald-500 text-gray-50 shadow-[0_0_16px_-4px_rgb(var(--acento)/0.8)]':'bg-transparent border-gray-700 text-gray-500 hover:border-gray-600 hover:text-gray-300'}`}>
             {f.charAt(0).toUpperCase()+f.slice(1)}
           </button>
         ))}

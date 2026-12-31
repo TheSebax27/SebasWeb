@@ -102,7 +102,7 @@ export function Login() {
             {aviso && <p role="status" className="text-xs text-center text-sage-400">{aviso}</p>}
 
             <button type="submit" disabled={enviando}
-              className="self-center mt-3 px-10 py-2.5 rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600 text-white text-sm font-semibold uppercase tracking-wide shadow-[0_8px_24px_-8px_rgba(225,29,66,0.9)] hover:brightness-110 transition cursor-pointer disabled:opacity-50">
+              className="self-center mt-3 px-10 py-2.5 rounded-full bg-gradient-to-r from-emerald-400 to-emerald-600 text-white text-sm font-semibold uppercase tracking-wide shadow-[0_8px_24px_-8px_rgb(var(--acento)/0.9)] hover:brightness-110 transition cursor-pointer disabled:opacity-50">
               {enviando ? 'Ingresando...' : 'Entrar'}
             </button>
           </form>

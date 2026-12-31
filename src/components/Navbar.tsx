@@ -6,6 +6,8 @@ import { supabase } from '../supabaseClient';
 import { fechaLocal } from '../lib/utils';
 import { Icon, Logo } from './UI';
 import { PermisosUsuario } from '../types';
+import { useAlertas } from '../lib/alertas';
+import { TEMAS, aplicarTema, temaGuardado, type Tema } from '../lib/temas';
 import { Bell, ChevronDown, Clapperboard, CircleDollarSign, Dumbbell, Folder, LineChart, Menu, Music, Settings, SquarePen, Target, Users, X, type LucideIcon } from 'lucide-react';
 
 interface LinkDef {
@@ -49,6 +51,27 @@ function useMetasPorVencer(activo: boolean) {
   return avisos;
 }
 
+/** Cuotas de créditos activos que vencen en 7 días o ya vencieron. */
+function usePagosPorVencer(activo: boolean) {
+  const [pagos, setPagos] = useState<Aviso[]>([]);
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (!activo) { setPagos([]); return; }
+    let vigente = true;
+    const limite = new Date();
+    limite.setDate(limite.getDate() + 7);
+    supabase.from('creditos').select('id, nombre, fecha_proximo_pago')
+      .eq('estado', 'activo').lte('fecha_proximo_pago', fechaLocal(limite)).order('fecha_proximo_pago')
+      .then(({ data }) => {
+        if (vigente) setPagos((data ?? []).map(c => ({ id: c.id, titulo: c.nombre, fecha_limite: c.fecha_proximo_pago })));
+      });
+    return () => { vigente = false; };
+  }, [activo, pathname]);
+
+  return pagos;
+}
+
 const panelCls = 'absolute right-0 top-full mt-2 glass-strong border border-gray-800 rounded-xl shadow-2xl py-1.5 overflow-hidden page-fade';
 const botonCls = 'relative flex items-center justify-center w-9 h-9 rounded-lg text-gray-400 hover:text-gray-100 hover:bg-gray-800/60 transition-colors cursor-pointer shrink-0';
 
@@ -59,6 +82,10 @@ export default function Navbar() {
   const [abierto, setAbierto] = useState<'menu' | 'usuario' | 'avisos' | null>(null);
   const navRef = useRef<HTMLElement>(null);
   const avisos = useMetasPorVencer(!!perfil && tieneAcceso('metas'));
+  const pagos = usePagosPorVencer(!!perfil && tieneAcceso('finanzas'));
+  const alertas = useAlertas(perfil && tieneAcceso('inversiones') ? perfil.id : '').filter(a => a.disparada && !a.vista);
+  const urgentes = avisos.length + pagos.length + alertas.length;
+  const [tema, setTema] = useState<Tema>(temaGuardado);
 
   async function logout() {
     await supabase.auth.signOut();
@@ -94,8 +121,16 @@ export default function Navbar() {
       <nav ref={navRef} className="max-w-7xl mx-auto">
         <div className="flex items-center gap-2 min-h-16 py-2 px-3 sm:px-4">
 
-          <Link to="/" className="flex items-center gap-2.5 shrink-0">
-            <Logo className="w-9 h-9" />
+          <Link to="/" className="flex items-center gap-2.5 shrink-0" title={urgentes ? `Sentido arácnido: ${urgentes} por revisar` : undefined}>
+            <span className={`relative flex ${urgentes ? 'sentido' : ''}`}>
+              <Logo className="w-9 h-9" />
+              {urgentes > 0 && (
+                <svg aria-hidden viewBox="0 0 48 48" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                  className="sentido-ondas absolute -inset-1.5 w-12 h-12 pointer-events-none">
+                  <path d="M9 9 6 7M7 17l-4 1-1-3M10 3 9 1M39 9l3-2M41 17l4 1 1-3M38 3l1-2" />
+                </svg>
+              )}
+            </span>
             <span className="font-brand text-lg font-semibold tracking-tight text-gray-50">Sebas<span className="text-emerald-400">Web</span></span>
           </Link>
 
@@ -133,11 +168,23 @@ export default function Navbar() {
             </button>
 
             {abierto === 'usuario' && (
-              <div className={`${panelCls} w-56`}>
+              <div className={`${panelCls} w-60`}>
                 <div className="px-3 py-2 border-b border-gray-800/60">
                   <p className="text-xs font-semibold text-gray-200 truncate">{perfil?.nombre ?? '—'}</p>
                   <p className="text-[10px] text-gray-500 truncate mt-0.5">{perfil?.email}</p>
                   {esAdmin && <span className="mt-1.5 inline-block text-[9px] font-semibold tracking-wider uppercase px-1.5 py-0.5 rounded-md bg-emerald-950 text-emerald-400 border border-emerald-900">Admin</span>}
+                </div>
+                <div className="px-3 py-2 border-b border-gray-800/60">
+                  <p className="text-[10px] font-semibold tracking-wider uppercase text-gray-500 mb-2">Traje</p>
+                  <div className="flex gap-2">
+                    {TEMAS.map(t => (
+                      <button key={t.id} type="button" title={t.nombre} aria-label={`Tema ${t.nombre}`} aria-pressed={tema === t.id}
+                        onClick={() => { aplicarTema(t.id); setTema(t.id); }}
+                        style={{ background: `linear-gradient(135deg, ${t.colores[0]} 50%, ${t.colores[1]} 50%)` }}
+                        className={`w-7 h-7 rounded-full border-2 cursor-pointer ${tema === t.id ? 'border-gray-50' : 'border-gray-700'}`} />
+                    ))}
+                  </div>
+                  <p className="mt-1.5 text-[10px] text-gray-500">{TEMAS.find(t => t.id === tema)?.nombre}</p>
                 </div>
                 <button onClick={logout}
                   className="w-full flex items-center gap-2.5 px-3 py-2 text-xs text-gray-400 hover:text-rose-400 hover:bg-rose-950/30 transition-colors cursor-pointer">
@@ -149,21 +196,27 @@ export default function Navbar() {
           </div>
 
           {/* Avisos */}
-          {perfil && tieneAcceso('metas') && (
+          {perfil && (tieneAcceso('metas') || tieneAcceso('finanzas') || tieneAcceso('inversiones')) && (
             <div className="relative shrink-0">
-              <button onClick={() => alternar('avisos')} className={botonCls} aria-label={`Avisos (${avisos.length})`}>
+              <button onClick={() => alternar('avisos')} className={botonCls} aria-label={`Avisos (${urgentes})`}>
                 <Bell className="w-4 h-4" />
-                {avisos.length > 0 && <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-emerald-500" />}
+                {urgentes > 0 && <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-emerald-500" />}
               </button>
               {abierto === 'avisos' && (
                 <div className={`${panelCls} w-64`}>
-                  <p className="px-3 py-2 text-[10px] font-semibold tracking-wider uppercase text-gray-500 border-b border-gray-800/60">Metas por vencer</p>
-                  {avisos.length === 0 && <p className="px-3 py-3 text-xs text-gray-500">No tienes metas por vencer.</p>}
-                  {avisos.map(a => (
-                    <Link key={a.id} to="/metas" onClick={() => setAbierto(null)} className="block px-3 py-2 hover:bg-gray-800/50">
+                  <p className="px-3 py-2 text-[10px] font-semibold tracking-wider uppercase text-gray-500 border-b border-gray-800/60">Por revisar</p>
+                  {urgentes === 0 && <p className="px-3 py-3 text-xs text-gray-500">Todo tranquilo por ahora.</p>}
+                  {alertas.map(a => (
+                    <Link key={a.id} to="/inversiones" onClick={() => setAbierto(null)} className="block px-3 py-2 hover:bg-gray-800/50">
+                      <span className="block text-xs text-gray-200">Alerta: 1 {a.activo} llegó a {a.precio.toLocaleString('es-CO')} {a.moneda}</span>
+                      <span className="block text-[10px] text-amber-400">Para {a.tipo}</span>
+                    </Link>
+                  ))}
+                  {[...pagos.map(p => ({ ...p, a: '/finanzas', que: 'Cuota' })), ...avisos.map(m => ({ ...m, a: '/metas', que: 'Meta' }))].map(a => (
+                    <Link key={a.id} to={a.a} onClick={() => setAbierto(null)} className="block px-3 py-2 hover:bg-gray-800/50">
                       <span className="block text-xs text-gray-200 truncate">{a.titulo}</span>
                       <span className={`block text-[10px] ${a.fecha_limite < fechaLocal() ? 'text-rose-400' : 'text-amber-400'}`}>
-                        {a.fecha_limite < fechaLocal() ? 'Venció' : 'Vence'} el {new Date(a.fecha_limite + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' })}
+                        {a.que} · {a.fecha_limite < fechaLocal() ? 'venció' : 'vence'} el {new Date(a.fecha_limite + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' })}
                       </span>
                     </Link>
                   ))}

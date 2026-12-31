@@ -207,7 +207,7 @@ export function Dashboard() {
       {/* Encabezado */}
       <div className="flex items-start justify-between gap-4 flex-wrap mb-8">
         <div className="min-w-0">
-          <span className="inline-flex items-center gap-1.5 mb-4 px-3 py-1 rounded-full bg-emerald-500 text-[10px] font-bold tracking-wider uppercase text-gray-50 shadow-[0_0_18px_-4px_rgba(225,29,66,0.8)]">
+          <span className="inline-flex items-center gap-1.5 mb-4 px-3 py-1 rounded-full bg-emerald-500 text-[10px] font-bold tracking-wider uppercase text-gray-50 shadow-[0_0_18px_-4px_rgb(var(--acento)/0.8)]">
             <Icon.Sparkle className="w-3 h-3" /> Resumen · Dashboard
           </span>
           <h1 className="text-2xl sm:text-3xl font-bold text-gray-50 tracking-tight break-words">{saludo}, {nombre} {emoji}</h1>

@@ -126,7 +126,7 @@ export function CapturaRapida() {
         onClick={() => setAbierto(true)}
         aria-label="Captura rápida"
         title="Captura rápida (N)"
-        className="fixed bottom-5 right-5 z-30 w-12 h-12 rounded-full bg-emerald-500 hover:bg-emerald-400 text-gray-50 flex items-center justify-center cursor-pointer shadow-[0_6px_24px_-4px_rgba(225,29,66,0.6)] transition-transform duration-200 hover:scale-105 active:scale-95"
+        className="fixed bottom-5 right-5 z-30 w-12 h-12 rounded-full bg-emerald-500 hover:bg-emerald-400 text-gray-50 flex items-center justify-center cursor-pointer shadow-[0_6px_24px_-4px_rgb(var(--acento)/0.6)] transition-transform duration-200 hover:scale-105 active:scale-95"
       >
         <Plus className="w-5 h-5" />
       </button>

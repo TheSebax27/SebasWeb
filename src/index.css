@@ -47,8 +47,8 @@
 
   body {
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
-    background-color: #0E0E12;
-    color: #F7F7F8;
+    background-color: var(--color-gray-950);
+    color: var(--color-gray-50);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -65,8 +65,8 @@
 }
 
 ::-webkit-scrollbar { width: 5px; height: 5px; }
-::-webkit-scrollbar-track { background: #18181D; }
-::-webkit-scrollbar-thumb { background: #393941; border-radius: 99px; }
+::-webkit-scrollbar-track { background: var(--color-gray-900); }
+::-webkit-scrollbar-thumb { background: var(--color-gray-700); border-radius: 99px; }
 
 .scrollbar-none { scrollbar-width: none; -ms-overflow-style: none; }
 .scrollbar-none::-webkit-scrollbar { display: none; }
@@ -100,7 +100,7 @@
 }
 
 .glass-strong {
-  background: linear-gradient(165deg, rgba(27,27,33,0.88), rgba(20,20,25,0.94));
+  background: linear-gradient(165deg, color-mix(in srgb, var(--color-gray-900) 90%, transparent), color-mix(in srgb, var(--color-gray-950) 94%, transparent));
   border: 1px solid rgba(226,232,240,0.10);
   backdrop-filter: blur(28px);
   -webkit-backdrop-filter: blur(28px);
@@ -109,8 +109,8 @@
 /* -- Sello destello: la marca que aparece en login, navbar y ---- */
 /* -- encabezados de página --------------------------------------- */
 @keyframes glow {
-  0%, 100% { box-shadow: 0 0 8px 0 rgba(225,29,66,.35); }
-  50%       { box-shadow: 0 0 18px 3px rgba(225,29,66,.55); }
+  0%, 100% { box-shadow: 0 0 8px 0 rgb(var(--acento) / .35); }
+  50%       { box-shadow: 0 0 18px 3px rgb(var(--acento) / .55); }
 }
 .nav-glow { animation: glow 3s ease-in-out infinite; }
 
@@ -194,8 +194,8 @@
 }
 .card-lift:hover {
   transform: translateY(-2px);
-  border-color: rgba(225,29,66,0.35);
-  box-shadow: 0 12px 32px -12px rgba(0,0,0,0.5), 0 0 0 1px rgba(225,29,66,0.08);
+  border-color: rgb(var(--acento) / 0.35);
+  box-shadow: 0 12px 32px -12px rgba(0,0,0,0.5), 0 0 0 1px rgb(var(--acento) / 0.08);
 }
 
 /* -- Dialog animations (Radix UI) -------------------------------- */
@@ -224,3 +224,157 @@
 /* Aparece solo si la carga tarda, para evitar destellos */
 .cargando { opacity: 0; animation: aparecer 0.3s ease 0.2s forwards; }
 @keyframes aparecer { to { opacity: 1; } }
+
+/* -- Temas de traje: reemplazan las mismas escalas del @theme ----- */
+:root { --acento: 225 29 66; }
+html[data-tema="clasico"] {
+  --acento: 225 29 46;
+  --color-gray-50: #F6F8FF;
+  --color-gray-100: #E8EDFB;
+  --color-gray-200: #D0D9F2;
+  --color-gray-300: #AFBCE2;
+  --color-gray-400: #8E9DC9;
+  --color-gray-500: #6E7EAD;
+  --color-gray-600: #52618F;
+  --color-gray-700: #2C3A66;
+  --color-gray-800: #1C2850;
+  --color-gray-900: #111A38;
+  --color-gray-950: #0A1026;
+  --color-emerald-50: #FFF1F2;
+  --color-emerald-100: #FFE0E3;
+  --color-emerald-200: #FFC0C5;
+  --color-emerald-300: #FF8A93;
+  --color-emerald-400: #FF525F;
+  --color-emerald-500: #E11D2E;
+  --color-emerald-600: #BE1524;
+  --color-emerald-700: #8A0D19;
+  --color-emerald-800: #660912;
+  --color-emerald-900: #3B050A;
+  --color-emerald-950: #230306;
+  --color-violet-300: #93C5FD;
+  --color-violet-400: #60A5FA;
+  --color-violet-500: #3B82F6;
+  --color-violet-600: #2563EB;
+  --color-violet-700: #1D4ED8;
+  --color-violet-800: #1E40AF;
+  --color-violet-900: #1E3A8A;
+  --color-violet-950: #0F1E4D;
+}
+html[data-tema="simbionte"] {
+  --acento: 203 213 225;
+  --color-gray-50: #FFFFFF;
+  --color-gray-100: #F1F2F4;
+  --color-gray-200: #DDE0E5;
+  --color-gray-300: #C2C6CE;
+  --color-gray-400: #9DA2AD;
+  --color-gray-500: #777C87;
+  --color-gray-600: #565A63;
+  --color-gray-700: #2E3036;
+  --color-gray-800: #1D1E23;
+  --color-gray-900: #0E0F12;
+  --color-gray-950: #000000;
+  --color-emerald-50: #F8FAFC;
+  --color-emerald-100: #F1F5F9;
+  --color-emerald-200: #E2E8F0;
+  --color-emerald-300: #E2E8F0;
+  --color-emerald-400: #CBD5E1;
+  --color-emerald-500: #64748B;
+  --color-emerald-600: #475569;
+  --color-emerald-700: #374151;
+  --color-emerald-800: #27303F;
+  --color-emerald-900: #1A202B;
+  --color-emerald-950: #10141C;
+  --color-violet-300: #D4D4D8;
+  --color-violet-400: #A1A1AA;
+  --color-violet-500: #71717A;
+  --color-violet-600: #52525B;
+  --color-violet-700: #3F3F46;
+  --color-violet-800: #2E2E33;
+  --color-violet-900: #202024;
+  --color-violet-950: #131316;
+}
+html[data-tema="miles"] {
+  --acento: 255 30 60;
+  --color-gray-50: #FBF7FF;
+  --color-gray-100: #F0E9F7;
+  --color-gray-200: #E0D4EC;
+  --color-gray-300: #C6B5D8;
+  --color-gray-400: #A993BF;
+  --color-gray-500: #8A73A1;
+  --color-gray-600: #6A5580;
+  --color-gray-700: #43305A;
+  --color-gray-800: #2E1D43;
+  --color-gray-900: #1F1030;
+  --color-gray-950: #12081D;
+  --color-emerald-50: #FFF0F2;
+  --color-emerald-100: #FFDDE2;
+  --color-emerald-200: #FFBAC4;
+  --color-emerald-300: #FF808F;
+  --color-emerald-400: #FF4A62;
+  --color-emerald-500: #F0102F;
+  --color-emerald-600: #CA0A25;
+  --color-emerald-700: #94061A;
+  --color-emerald-800: #6E0413;
+  --color-emerald-900: #42020B;
+  --color-emerald-950: #2A0107;
+  --color-violet-300: #F0ABFC;
+  --color-violet-400: #E879F9;
+  --color-violet-500: #D946EF;
+  --color-violet-600: #C026D3;
+  --color-violet-700: #A21CAF;
+  --color-violet-800: #86198F;
+  --color-violet-900: #701A75;
+  --color-violet-950: #3B0764;
+}
+html[data-tema="2099"] {
+  --acento: 29 111 242;
+  --color-gray-50: #F2FCFF;
+  --color-gray-100: #E0F4FA;
+  --color-gray-200: #C5E4EE;
+  --color-gray-300: #A0CBD9;
+  --color-gray-400: #7CAEC0;
+  --color-gray-500: #5E8EA1;
+  --color-gray-600: #456E80;
+  --color-gray-700: #1F4453;
+  --color-gray-800: #12303D;
+  --color-gray-900: #0A212C;
+  --color-gray-950: #04141C;
+  --color-emerald-50: #EFF6FF;
+  --color-emerald-100: #DBEAFE;
+  --color-emerald-200: #BFDBFE;
+  --color-emerald-300: #8EC1FF;
+  --color-emerald-400: #4D9BFF;
+  --color-emerald-500: #1D6FF2;
+  --color-emerald-600: #1557CC;
+  --color-emerald-700: #0F3F99;
+  --color-emerald-800: #0B2F73;
+  --color-emerald-900: #071D49;
+  --color-emerald-950: #04122F;
+  --color-violet-300: #67E8F9;
+  --color-violet-400: #22D3EE;
+  --color-violet-500: #06B6D4;
+  --color-violet-600: #0891B2;
+  --color-violet-700: #0E7490;
+  --color-violet-800: #155E75;
+  --color-violet-900: #164E63;
+  --color-violet-950: #083344;
+}
+html[data-tema="simbionte"] .logo-arana { filter: grayscale(1) brightness(1.9); }
+html[data-tema="2099"] .logo-arana { filter: hue-rotate(220deg) brightness(1.3); }
+
+/* -- Sentido arácnido: el logo vibra cuando hay algo urgente ------ */
+@keyframes sentido {
+  0%, 70%, 100% { transform: translateX(0) rotate(0); }
+  74%, 82%, 90% { transform: translateX(-1.5px) rotate(-7deg); }
+  78%, 86%, 94% { transform: translateX(1.5px) rotate(7deg); }
+}
+@keyframes sentido-ondas {
+  0%, 68%, 100% { opacity: 0; transform: scale(0.85); }
+  78%, 92%      { opacity: 1; transform: scale(1.12); }
+}
+.sentido .logo-arana { animation: sentido 2.4s ease-in-out infinite; }
+.sentido-ondas { animation: sentido-ondas 2.4s ease-in-out infinite; color: var(--color-emerald-400); }
+@media (prefers-reduced-motion: reduce) {
+  .sentido .logo-arana { animation: none; }
+  .sentido-ondas { animation: none; opacity: 1; }
+}

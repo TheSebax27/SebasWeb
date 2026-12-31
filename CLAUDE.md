@@ -41,6 +41,7 @@ src/
     Boletas.tsx              # Álbum de boletas de conciertos y partidos (Eventos)
     VigiaAlertas.tsx         # Las revisa en toda la app mientras esté abierta
     Cambio.tsx               # Tasas en vivo y convertidor de divisas (Inversiones)
+  lib/temas.ts               # Temas de traje (colores en index.css); se eligen en el menú de usuario
   lib/cambios.ts             # avisarCambio()/useAlCambiar(): recarga la página abierta tras una captura
   lib/inversiones.ts         # Costo promedio y ganancia realizada/no realizada
   lib/mercado.ts             # Precio en vivo (Coinbase, cada 10s) e historial diario (exchange-api)
