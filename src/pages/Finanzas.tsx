@@ -118,7 +118,11 @@ export function Finanzas() {
   const [guardandoDev, setGuardandoDev] = useState(false);
   const [errDev,       setErrDev]       = useState<string|null>(null);
   const [confirmPr,    setConfirmPr]    = useState<Prestamo|null>(null);
-  const [verSaldados,  setVerSaldados]  = useState(true);
+  const [verSaldados,  setVerSaldados]  = useState(() => localStorage.getItem('sebasweb:ver-saldados') !== 'no');
+  function alternarSaldados() {
+    localStorage.setItem('sebasweb:ver-saldados', verSaldados ? 'no' : 'si');
+    setVerSaldados(!verSaldados);
+  }
   const [selPr,        setSelPr]        = useState<Set<string>>(new Set());
 
   /* Créditos */
@@ -922,6 +926,14 @@ export function Finanzas() {
           )}
 
           {/* Presté */}
+          {historial.length > 0 && (
+            <div className="flex justify-end mb-3">
+              <Btn variant="ghost" size="sm" type="button" aria-pressed={verSaldados} onClick={alternarSaldados}>
+                {verSaldados ? 'Ocultar saldados' : 'Ver saldados'} ({historial.length})
+              </Btn>
+            </div>
+          )}
+
           {prestadosPendientes.length + recibidosPendientes.length > 0 && (
             <h2 className="flex items-center gap-2 text-lg font-bold text-gray-50 mb-4">
               <span className="w-2.5 h-2.5 rounded-full bg-amber-400" /> En curso
@@ -949,21 +961,16 @@ export function Finanzas() {
           )}
 
           {/* Historial saldados */}
-          {historial.length > 0 && (
+          {verSaldados && historial.length > 0 && (
             <section className="mt-12 rounded-2xl border border-sage-900 bg-sage-950/40 p-3 sm:p-4">
-              <button type="button" onClick={()=>setVerSaldados(v=>!v)} aria-expanded={verSaldados}
-                className="w-full flex items-center gap-2 text-left cursor-pointer">
-                <span className="text-lg font-bold text-sage-400">✓ Saldados</span>
-                <span className="text-xs font-semibold text-gray-500">{historial.length}</span>
-                <span className="ml-auto text-xs text-gray-400">{verSaldados ? 'Ocultar' : 'Mostrar'}</span>
-              </button>
-              {verSaldados && (
+              <h2 className="flex items-center gap-2 text-lg font-bold text-sage-400">
+                ✓ Saldados <span className="text-xs font-semibold text-gray-500">{historial.length}</span>
+              </h2>
                 <div className="flex flex-col gap-3 mt-4 opacity-70">
                 {historial.map(p=>(
                   <FilaPrestamo key={p.id} p={p} color={p.tipo==='prestado'?'emerald':'rose'} />
                 ))}
                 </div>
-              )}
             </section>
           )}
 
