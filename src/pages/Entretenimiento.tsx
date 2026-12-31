@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, memo } from 'react';
-import { Clapperboard, Gamepad2, ImagePlus, LayoutGrid, List, Monitor, Pencil, Play, Plus, Search, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState, memo, type FormEvent } from 'react';
+import { Clapperboard, Gamepad2, Check, ImagePlus, LayoutGrid, List, Monitor, Pencil, Play, Plus, Search, Trash2 } from 'lucide-react';
 import { supabase } from '../supabaseClient';
 import { compressImage, fechaLocal, miniatura, precargar } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
@@ -83,6 +83,7 @@ const ItemCard = memo(function ItemCard({ item, lista, esAdmin, onEliminar, onEs
   return (
     <div className={`card-lift bg-gray-900/70 backdrop-blur-sm border border-gray-800 hover:border-violet-900 rounded-xl overflow-hidden flex ${lista ? 'items-center' : 'flex-col'}`}>
       {/* Portada */}
+      <div className={`relative shrink-0 ${lista ? '' : 'w-full'}`}>
       <button type="button" disabled={!item.url_portada && !esAdmin} onClick={() => (item.url_portada ? onVer(item) : onEditar(item))} onPointerEnter={() => precargar(item.url_portada)}
         title={item.url_portada ? 'Ver póster' : esAdmin ? 'Agregar portada' : undefined}
         className={`group relative overflow-hidden shrink-0 flex items-center gap-4 p-3 bg-gradient-to-br ${FONDO_TIPO[item.tipo]} ${lista ? 'w-20' : 'w-full h-40'} cursor-pointer disabled:cursor-default`}>
@@ -97,6 +98,14 @@ const ItemCard = memo(function ItemCard({ item, lista, esAdmin, onEliminar, onEs
           <span className={`absolute top-2 right-2 text-[10px] font-semibold px-1.5 py-0.5 rounded-md border backdrop-blur-sm ${plataformaCls(item.plataforma)}`}>{item.plataforma}</span>
         )}
       </button>
+        {esAdmin && item.tipo === 'juego' && !lista && (
+          <button type="button" aria-pressed={item.estado === 'visto'} onClick={() => onEstado(item, item.estado === 'visto' ? 'quiero' : 'visto')}
+            title={item.estado === 'visto' ? 'Quitar de completados' : 'Marcar como completado'}
+            className={`absolute bottom-2 right-2 w-9 h-9 rounded-full border flex items-center justify-center cursor-pointer transition-colors ${item.estado === 'visto' ? 'bg-sage-400 border-sage-400 text-gray-950' : 'bg-gray-950/70 border-gray-600 text-gray-500 hover:text-gray-100'}`}>
+            <Check className="w-4 h-4" strokeWidth={3} />
+          </button>
+        )}
+      </div>
 
       {/* Info */}
       <div className="p-3 flex items-end gap-2 flex-1 min-w-0">
@@ -113,7 +122,7 @@ const ItemCard = memo(function ItemCard({ item, lista, esAdmin, onEliminar, onEs
           <div className="text-sm font-semibold text-gray-100 truncate" title={item.titulo}>{item.titulo}</div>
           <div className="flex items-center gap-2">
             <Estrellas rating={item.rating} onChange={esAdmin ? v => onRating(item, v) : undefined} />
-            {item.fecha_finalizado && (
+            {item.estado === 'visto' && item.fecha_finalizado && (
               <span className="text-[10px] text-gray-600 truncate">
                 {new Date(item.fecha_finalizado + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short', year: 'numeric' })}
               </span>
@@ -131,6 +140,55 @@ const ItemCard = memo(function ItemCard({ item, lista, esAdmin, onEliminar, onEs
     </div>
   );
 });
+
+/* ── Secciones: películas, series y juegos por plataforma ── */
+interface Seccion {
+  clave: string; titulo: string; tipo: TipoEntretenimiento;
+  incluye: (i: EntretenimientoItem) => boolean;
+  plataformas?: string[]; // si las tiene, permite anotar juegos rápido
+}
+
+const esPlayStation = (i: EntretenimientoItem) => !!i.plataforma?.startsWith('PS');
+const esPC = (i: EntretenimientoItem) => i.plataforma === 'PC / Steam';
+
+const SECCIONES: Seccion[] = [
+  { clave: 'peliculas', titulo: 'Películas', tipo: 'pelicula', incluye: i => i.tipo === 'pelicula' },
+  { clave: 'series', titulo: 'Series', tipo: 'serie', incluye: i => i.tipo === 'serie' },
+  { clave: 'ps', titulo: 'Juegos · PlayStation', tipo: 'juego', plataformas: ['PS5', 'PS4'], incluye: i => i.tipo === 'juego' && esPlayStation(i) },
+  { clave: 'pc', titulo: 'Juegos · PC', tipo: 'juego', plataformas: ['PC / Steam'], incluye: i => i.tipo === 'juego' && esPC(i) },
+  { clave: 'otros', titulo: 'Juegos · Otras plataformas', tipo: 'juego', incluye: i => i.tipo === 'juego' && !esPlayStation(i) && !esPC(i) },
+];
+
+function AgregarJuego({ plataformas, onAgregar }: { plataformas: string[]; onAgregar: (titulo: string, plataforma: string) => Promise<boolean> }) {
+  const [titulo, setTitulo] = useState('');
+  const [plataforma, setPlataforma] = useState(plataformas[0]);
+  const [enviando, setEnviando] = useState(false);
+  const [fallo, setFallo] = useState(false);
+
+  async function enviar(e: FormEvent) {
+    e.preventDefault();
+    if (!titulo.trim() || enviando) return;
+    setEnviando(true); setFallo(false);
+    const ok = await onAgregar(titulo.trim(), plataforma);
+    setEnviando(false);
+    if (ok) setTitulo(''); else setFallo(true);
+  }
+
+  return (
+    <form onSubmit={enviar} className="flex flex-wrap items-center gap-2 mb-4">
+      <input className="flex-1 min-w-[180px] max-w-sm bg-gray-900/70 border border-gray-800 rounded-lg px-3 py-2 text-sm text-gray-100 placeholder-gray-500 outline-none focus:border-violet-800"
+        placeholder="Escribe un juego y pulsa Enter" aria-label="Nombre del juego" value={titulo} onChange={e => setTitulo(e.target.value)} />
+      {plataformas.length > 1 && (
+        <select aria-label="Consola" className="text-xs rounded-lg bg-gray-900/70 border border-gray-800 text-gray-400 px-2 py-2 cursor-pointer"
+          value={plataforma} onChange={e => setPlataforma(e.target.value)}>
+          {plataformas.map(p => <option key={p}>{p}</option>)}
+        </select>
+      )}
+      <Btn variant="ghost" size="sm" type="submit" disabled={enviando}><Plus className="w-3.5 h-3.5" /> Anotar</Btn>
+      {fallo && <span className="text-xs text-rose-400">No se pudo guardar</span>}
+    </form>
+  );
+}
 
 /* ── Componente principal ───────────────────────────────── */
 const FORM0 = { titulo: '', tipo: 'pelicula' as TipoEntretenimiento, estado: 'quiero' as EstadoEntretenimiento, rating: null as number | null, notas: '', plataforma: '' };
@@ -177,6 +235,13 @@ export function Entretenimiento() {
     if (orden === 'alfa')   r = [...r].sort((a, b) => a.titulo.localeCompare(b.titulo, 'es'));
     return r;
   }, [items, estadoF, orden, tipoF, busqueda]);
+
+  async function anotarJuego(titulo: string, plataforma: string) {
+    const { error: err } = await supabase.from('entretenimiento').insert({ titulo, tipo: 'juego', estado: 'quiero', plataforma });
+    if (err) return false;
+    await cargar();
+    return true;
+  }
 
   async function guardar() {
     if (!form.titulo.trim()) { setError('El título es obligatorio'); return; }
@@ -277,6 +342,16 @@ export function Entretenimiento() {
     onVer: setViendo,
     onEditar: abrirEdicion,
   }), [esAdmin, actualizarEstado, actualizarRating, abrirEdicion]);
+
+  const sinFiltros = estadoF === 'todos' && !busqueda.trim();
+  const visibles = SECCIONES
+    .filter(s => tipoF === 'todo' || s.tipo === tipoF)
+    .map(seccion => {
+      const todos = items.filter(seccion.incluye);
+      return { seccion, lista: filtrados.filter(seccion.incluye), total: todos.length, hechos: todos.filter(i => i.estado === 'visto').length };
+    })
+    // Sin filtros siempre se ven las secciones donde se puede agregar; "Otras" solo si tiene algo.
+    .filter(s => s.lista.length > 0 || (sinFiltros && esAdmin && s.seccion.clave !== 'otros'));
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-6 py-8 w-full page-fade">
@@ -408,20 +483,38 @@ export function Entretenimiento() {
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           {Array.from({ length: 8 }).map((_, i) => <Skeleton key={i} className="border border-gray-800 h-60" />)}
         </div>
-      ) : filtrados.length === 0 && (items.length > 0 || !esAdmin) ? (
+      ) : visibles.length === 0 ? (
         <EmptyState message="No hay elementos con estos filtros." />
       ) : (
-        <div className={lista ? 'flex flex-col gap-2' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'}>
-          {filtrados.map(item => <ItemCard key={item.id} item={item} lista={lista} {...cardProps} />)}
-          {esAdmin && (
-            <button onClick={() => { setForm({ ...FORM0, tipo: tipoF === 'todo' ? 'pelicula' : tipoF }); setError(null); setMostrarForm(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
-              className={`rounded-xl border border-dashed border-gray-700 text-gray-500 hover:text-gray-200 hover:border-violet-700 flex flex-col items-center justify-center gap-2 cursor-pointer ${lista ? 'py-4' : 'min-h-[240px]'}`}>
-              <ImagePlus className="w-7 h-7" />
-              <span className="text-xs">Añadir portada / Foto</span>
-              <span className="text-sm font-semibold text-gray-300">Nuevo título</span>
-            </button>
-          )}
-        </div>
+        visibles.map(({ seccion, lista: elementos, total, hechos }) => {
+          const Ico = ICONO_TIPO[seccion.tipo];
+          return (
+            <section key={seccion.clave} className="mb-10">
+              <div className="flex items-center gap-3 mb-4">
+                <Ico className="w-5 h-5 text-violet-400 shrink-0" />
+                <h2 className="text-lg font-bold text-gray-50">{seccion.titulo}</h2>
+                <span className="ml-auto text-xs text-gray-500 tabular-nums">{hechos} de {total} completados</span>
+                <span aria-hidden className="hidden sm:block w-32 h-1.5 rounded-full bg-gray-800 overflow-hidden">
+                  <span className="block h-full bg-sage-400" style={{ width: `${total ? (hechos / total) * 100 : 0}%` }} />
+                </span>
+              </div>
+
+              {esAdmin && seccion.plataformas && <AgregarJuego plataformas={seccion.plataformas} onAgregar={anotarJuego} />}
+
+              {elementos.length === 0 && !seccion.plataformas && <p className="text-xs text-gray-600 mb-3">Todavía no hay nada aquí.</p>}
+              <div className={lista ? 'flex flex-col gap-2' : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4'}>
+                {elementos.map(item => <ItemCard key={item.id} item={item} lista={lista} {...cardProps} />)}
+                {esAdmin && !seccion.plataformas && seccion.clave !== 'otros' && (
+                  <button onClick={() => { setForm({ ...FORM0, tipo: seccion.tipo }); setError(null); setMostrarForm(true); window.scrollTo({ top: 0, behavior: 'smooth' }); }}
+                    className={`rounded-xl border border-dashed border-gray-700 text-gray-500 hover:text-gray-200 hover:border-violet-700 flex flex-col items-center justify-center gap-2 cursor-pointer ${lista ? 'py-4' : 'min-h-[240px]'}`}>
+                    <ImagePlus className="w-7 h-7" />
+                    <span className="text-sm font-semibold text-gray-300">{seccion.tipo === 'pelicula' ? 'Nueva película' : 'Nueva serie'}</span>
+                  </button>
+                )}
+              </div>
+            </section>
+          );
+        })
       )}
 
       <VisorImagen src={viendo?.url_portada ?? null} titulo={viendo?.titulo ?? ''} onClose={() => setViendo(null)}
