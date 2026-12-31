@@ -118,6 +118,7 @@ export function Finanzas() {
   const [guardandoDev, setGuardandoDev] = useState(false);
   const [errDev,       setErrDev]       = useState<string|null>(null);
   const [confirmPr,    setConfirmPr]    = useState<Prestamo|null>(null);
+  const [verSaldados,  setVerSaldados]  = useState(true);
   const [selPr,        setSelPr]        = useState<Set<string>>(new Set());
 
   /* Créditos */
@@ -429,7 +430,7 @@ export function Finanzas() {
 
   /* ── UI helpers ── */
   function estadoBadge(p: Prestamo) {
-    if(p.estado==='saldado')  return <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-emerald-950/50 text-emerald-400 border border-emerald-900">Saldado</span>;
+    if(p.estado==='saldado')  return <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-sage-950 text-sage-400 border border-sage-900">Saldado</span>;
     if(p.estado==='parcial')  return <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-amber-950/50 text-amber-400 border border-amber-900">Parcial</span>;
     return <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-gray-800 text-gray-400 border border-gray-700">Pendiente</span>;
   }
@@ -470,7 +471,7 @@ export function Finanzas() {
             <p className="text-[11px] text-gray-600 mt-0.5">{fmtFecha(p.fecha)}</p>
           </div>
           <div className="text-right shrink-0">
-            <div className={`text-sm font-semibold ${color==='emerald'?'text-emerald-400':'text-rose-400'}`}>
+            <div className={`text-sm font-semibold ${p.estado==='saldado'?'text-gray-400':color==='emerald'?'text-emerald-400':'text-rose-400'}`}>
               ${fmt(+p.monto)}
             </div>
             {p.estado !== 'saldado' && (
@@ -921,6 +922,13 @@ export function Finanzas() {
           )}
 
           {/* Presté */}
+          {prestadosPendientes.length + recibidosPendientes.length > 0 && (
+            <h2 className="flex items-center gap-2 text-lg font-bold text-gray-50 mb-4">
+              <span className="w-2.5 h-2.5 rounded-full bg-amber-400" /> En curso
+              <span className="text-xs font-semibold text-gray-500">{prestadosPendientes.length + recibidosPendientes.length}</span>
+            </h2>
+          )}
+
           {prestadosPendientes.length > 0 && (
             <div className="mb-6">
               <p className="text-[10px] font-semibold tracking-widest uppercase text-gray-500 mb-3">🤝 Presté — por cobrar</p>
@@ -942,14 +950,21 @@ export function Finanzas() {
 
           {/* Historial saldados */}
           {historial.length > 0 && (
-            <div>
-              <p className="text-[10px] font-semibold tracking-widest uppercase text-gray-500 mb-3">✓ Historial saldados</p>
-              <div className="flex flex-col gap-3">
+            <section className="mt-12 rounded-2xl border border-sage-900 bg-sage-950/40 p-3 sm:p-4">
+              <button type="button" onClick={()=>setVerSaldados(v=>!v)} aria-expanded={verSaldados}
+                className="w-full flex items-center gap-2 text-left cursor-pointer">
+                <span className="text-lg font-bold text-sage-400">✓ Saldados</span>
+                <span className="text-xs font-semibold text-gray-500">{historial.length}</span>
+                <span className="ml-auto text-xs text-gray-400">{verSaldados ? 'Ocultar' : 'Mostrar'}</span>
+              </button>
+              {verSaldados && (
+                <div className="flex flex-col gap-3 mt-4 opacity-70">
                 {historial.map(p=>(
                   <FilaPrestamo key={p.id} p={p} color={p.tipo==='prestado'?'emerald':'rose'} />
                 ))}
-              </div>
-            </div>
+                </div>
+              )}
+            </section>
           )}
 
           {/* Barra de selección */}
