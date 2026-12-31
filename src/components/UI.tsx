@@ -325,7 +325,11 @@ export function Modal({ open, titulo, onClose, children }: { open: boolean; titu
 }
 
 /* ── Visor de póster a pantalla grande ── */
-export function VisorImagen({ src, titulo, detalle, onClose }: { src: string | null; titulo: string; detalle?: string; onClose: () => void }) {
+export function VisorImagen({ src, titulo, detalle, onClose, onAnterior, onSiguiente }: {
+  src: string | null; titulo: string; detalle?: string; onClose: () => void; onAnterior?: () => void; onSiguiente?: () => void;
+}) {
+  const toque = React.useRef<number | null>(null);
+  const flecha = 'absolute top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-gray-900/80 border border-gray-700 flex items-center justify-center text-2xl text-gray-100 cursor-pointer';
   const [lista, setLista] = useState<string | null>(null);
   const grande = src ? miniatura(src, anchoVisor()) : '';
   const cargada = lista === grande;
@@ -334,6 +338,14 @@ export function VisorImagen({ src, titulo, detalle, onClose }: { src: string | n
       <DialogPrimitive.Portal>
         <DialogPrimitive.Overlay className="dialog-overlay fixed inset-0 z-[60] bg-gray-950/95" />
         <DialogPrimitive.Content aria-describedby={undefined} onClick={onClose}
+          onKeyDown={e => { if (e.key === 'ArrowLeft') onAnterior?.(); if (e.key === 'ArrowRight') onSiguiente?.(); }}
+          onTouchStart={e => { toque.current = e.touches[0].clientX; }}
+          onTouchEnd={e => {
+            // Deslizar el dedo pasa de foto
+            const dx = toque.current === null ? 0 : e.changedTouches[0].clientX - toque.current;
+            if (dx > 60) onAnterior?.();
+            if (dx < -60) onSiguiente?.();
+          }}
           className="fixed inset-0 z-[60] flex flex-col items-center justify-center gap-4 p-5 focus:outline-none">
           {src && (
             <div className="relative w-full max-w-5xl h-[75vh]">
@@ -347,6 +359,8 @@ export function VisorImagen({ src, titulo, detalle, onClose }: { src: string | n
             <DialogPrimitive.Title className="text-lg font-bold text-gray-50">{titulo}</DialogPrimitive.Title>
             {detalle && <p className="text-xs text-gray-400 mt-1">{detalle}</p>}
           </div>
+          {onAnterior && <button type="button" aria-label="Anterior" className={`${flecha} left-3`} onClick={e => { e.stopPropagation(); onAnterior(); }}>‹</button>}
+          {onSiguiente && <button type="button" aria-label="Siguiente" className={`${flecha} right-3`} onClick={e => { e.stopPropagation(); onSiguiente(); }}>›</button>}
           <DialogPrimitive.Close aria-label="Cerrar" className="absolute top-4 right-4 w-10 h-10 rounded-full bg-gray-900/80 border border-gray-700 flex items-center justify-center text-gray-200 cursor-pointer">
             <Icon.X className="w-5 h-5" />
           </DialogPrimitive.Close>

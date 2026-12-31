@@ -39,6 +39,7 @@ src/
     SenalViva.tsx            # Tarjeta en vivo: comprar, vender o neutro, con mensajes
     Alertas.tsx              # Alertas de precio (localStorage, por usuario)
     Boletas.tsx              # Álbum de boletas de conciertos y partidos (Eventos)
+    GaleriaFotos.tsx         # Tarjeta de foto, visor con flechas y precarga de las galerías de tableros
     VigiaAlertas.tsx         # Las revisa en toda la app mientras esté abierta
     Cambio.tsx               # Tasas en vivo y convertidor de divisas (Inversiones)
   lib/temas.ts               # Temas de traje (colores en index.css); se eligen en el menú de usuario

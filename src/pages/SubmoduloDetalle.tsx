@@ -4,7 +4,8 @@ import { supabase } from '../supabaseClient';
 import { compressImage } from '../lib/utils';
 import { useAuth } from '../context/AuthContext';
 import { Modulo, Submodulo, SubmoduloFoto } from '../types';
-import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, Icon, LazyImage, Skeleton, inputCls, textareaCls, Cargando } from '../components/UI';
+import { PageHeader, Btn, Field, EmptyState, ConfirmDialog, Icon, Skeleton, inputCls, textareaCls, Cargando } from '../components/UI';
+import { FotoTarjeta, precargarMiniaturas, useVisorGaleria } from '../components/GaleriaFotos';
 
 const FOTOS_POR_PAG = 12;
 
@@ -108,6 +109,23 @@ export function SubmoduloDetalle() {
   useEffect(() => () => { if (debounceRef.current) clearTimeout(debounceRef.current); }, []);
 
   const totalPaginas = Math.ceil(totalFotos / FOTOS_POR_PAG);
+
+  const visor = useVisorGaleria({
+    fotos, pagina, porPagina: FOTOS_POR_PAG, total: totalFotos, irAPagina, nombre: submodulo?.nombre ?? '',
+  });
+
+  // Con la página ya a la vista, se adelantan las miniaturas de la siguiente.
+  useEffect(() => {
+    const desde = (pagina + 1) * FOTOS_POR_PAG;
+    if (!subId || desde >= totalFotos) return;
+    let consulta = supabase.from('submodulo_fotos').select('url_publica').eq('submodulo_id', subId);
+    if (busqueda.trim()) consulta = consulta.ilike('descripcion', `%${busqueda.trim()}%`);
+    const espera = window.setTimeout(() => {
+      consulta.order('orden').range(desde, desde + FOTOS_POR_PAG - 1)
+        .then(({ data }) => precargarMiniaturas((data ?? []).map(f => f.url_publica)));
+    }, 800);
+    return () => window.clearTimeout(espera);
+  }, [fotos]);
 
   /* ── Subir foto ── */
   async function subirFoto() {
@@ -300,14 +318,7 @@ export function SubmoduloDetalle() {
                   <Icon.Trash className="w-3.5 h-3.5" />
                 </button>
               )}
-              <LazyImage
-                ancho={360}
-                src={f.url_publica ?? ''}
-                alt={f.descripcion ?? submodulo.nombre}
-                className="w-full h-full object-cover aspect-square transition-transform duration-500 group-hover:scale-105"
-                wrapperClassName="aspect-square"
-                priority={i < 4 ? 'high' : 'auto'}
-              />
+              <FotoTarjeta url={f.url_publica} alt={f.descripcion ?? submodulo.nombre} prioridad={i < 4} onVer={() => visor.ver(i)} />
 
               {editandoFoto === f.id ? (
                 <div className="px-2 py-2 border-t border-gray-800 flex gap-1.5">
@@ -362,6 +373,7 @@ export function SubmoduloDetalle() {
       )}
 
       {/* Dialogs */}
+      {visor.visor}
       <ConfirmDialog
         open={confirmEliminarSub}
         title={`Eliminar sub-tablero "${submodulo.nombre}"`}
